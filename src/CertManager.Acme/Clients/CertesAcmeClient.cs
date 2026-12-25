@@ -239,7 +239,9 @@ public class CertesAcmeClient : IAcmeCertificateClient
 
             if (orderRes.Status == OrderStatus.Invalid)
             {
-                var detail = FormatAcmeError(orderRes.Error, "ACME order is invalid.");
+                var detail = orderRes.Error is AcmeError acmeErr
+                    ? FormatAcmeError(acmeErr, "ACME order is invalid.")
+                    : (orderRes.Error?.ToString() ?? "ACME order is invalid.");
                 throw new InvalidOperationException($"ACME order failed: {detail}");
             }
 
