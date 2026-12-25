@@ -17,7 +17,7 @@
 
   <br/>
 
-  [![Download CertFlow.exe](https://img.shields.io/badge/Download-CertFlow.exe%20v2.2.0-0284C7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/CertFlow.exe)
+  [![Download CertFlow.exe](https://img.shields.io/badge/Download-CertFlow.exe%20v2.2.0-0284C7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe)
   [![Visit Website](https://img.shields.io/badge/Website-Explore%20CertFlow-0F172A?style=for-the-badge&logo=googlechrome&logoColor=22D3EE)](https://thiyagu-2003.github.io/SSL-Cert-Manager/)
 
   <p align="center">
@@ -118,10 +118,10 @@ CertFlow is structured according to **Clean Architecture** and **Domain-Driven D
 > [!TIP]
 > **Download the latest compiled single-file executable from GitHub Releases:**
 >
-> ### ⬇️ **[Download CertFlow.exe (v2.2.0)](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/CertFlow.exe)** *(Self-Contained x64 Windows Executable, ~74.5 MB)*
+> ### ⬇️ **[Download CertFlow.exe (v2.2.0)](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe)** *(Self-Contained x64 Windows Executable, ~74.5 MB)*
 >
 > * **All Releases & Changelog**: [GitHub Releases](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases) · [`CHANGELOG.md`](CHANGELOG.md)
-> * **SHA-256 Checksums**: [Latest `SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/SHA256SUMS.txt)
+> * **SHA-256 Checksums**: [Latest `SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/SHA256SUMS.txt)
 > * **Feature Inventory**: [`FEATURES.md`](FEATURES.md)
 
 ---
@@ -130,8 +130,8 @@ CertFlow is structured according to **Clean Architecture** and **Domain-Driven D
 
 CertFlow is compiled as a self-contained executable with the .NET runtime and native SQLite engine embedded.
 
-1. **Download**: Grab `CertFlow.exe` directly via **[GitHub Releases](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/CertFlow.exe)**.
-2. Verify integrity against [`SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/SHA256SUMS.txt).
+1. **Download**: Grab `CertFlow.exe` directly via **[GitHub Releases](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe)**.
+2. Verify integrity against [`SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/SHA256SUMS.txt).
 3. **Run**:
    - **Double-click `CertFlow.exe`** to launch the desktop interface.
    - If running without the Windows Service installed, the engine will automatically start in-process (or click **⚡ Start In-Process Engine** on the dashboard).
