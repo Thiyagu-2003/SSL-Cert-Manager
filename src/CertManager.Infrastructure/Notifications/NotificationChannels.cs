@@ -103,8 +103,12 @@ public class SmtpNotificationChannel : INotificationChannel
                 return false;
             }
 
-            mail.Subject = $"[CertFlow {message.Level.ToUpperInvariant()}] {message.Subject}";
-            mail.Body = $"{message.Body}\n\n---\nSent automatically by CertFlow SSL/TLS Manager at {DateTime.UtcNow:u}";
+            string safeLevel = string.IsNullOrWhiteSpace(message.Level) ? "Info" : message.Level;
+            string safeSubject = NotificationDispatcher.MaskSecrets(message.Subject ?? string.Empty).Replace("\r", " ").Replace("\n", " ");
+            string safeBody = NotificationDispatcher.MaskSecrets(message.Body ?? string.Empty);
+
+            mail.Subject = $"[CertFlow {safeLevel.ToUpperInvariant()}] {safeSubject}";
+            mail.Body = $"{safeBody}\n\n---\nSent automatically by CertFlow SSL/TLS Manager at {DateTime.UtcNow:u}";
             mail.IsBodyHtml = false;
 
             using var client = new SmtpClient(_options.Host, _options.Port);
@@ -116,7 +120,7 @@ public class SmtpNotificationChannel : INotificationChannel
             }
 
             await client.SendMailAsync(mail, cancellationToken);
-            _logger.LogInformation("Sent notification email to {Recipient}: {Subject}", MaskEmail(_options.ToAddress), message.Subject);
+            _logger.LogInformation("Sent notification email to {Recipient}: {Subject}", MaskEmail(_options.ToAddress), safeSubject);
             LastError = null;
             return true;
         }
@@ -219,14 +223,16 @@ public class TelegramNotificationChannel : INotificationChannel, IDisposable
 
         try
         {
-            string emoji = message.Level.ToLowerInvariant() switch
+            string emoji = (message.Level ?? "info").ToLowerInvariant() switch
             {
                 "error" => "🚨",
                 "warning" => "⚠️",
                 _ => "🛡️"
             };
 
-            string text = $"{emoji} *CertFlow Alert: {message.Subject}*\n\n{message.Body}\n\n_Timestamp: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC_";
+            string safeSubject = EscapeTelegramMarkdown(NotificationDispatcher.MaskSecrets(message.Subject ?? string.Empty));
+            string safeBody = EscapeTelegramMarkdown(NotificationDispatcher.MaskSecrets(message.Body ?? string.Empty));
+            string text = $"{emoji} *CertFlow Alert: {safeSubject}*\n\n{safeBody}\n\n_Timestamp: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC_";
 
             var payload = new
             {
@@ -235,7 +241,8 @@ public class TelegramNotificationChannel : INotificationChannel, IDisposable
                 parse_mode = "Markdown"
             };
 
-            string url = $"https://api.telegram.org/bot{_options.BotToken}/sendMessage";
+            string botToken = _options.BotToken.Trim();
+            string url = $"https://api.telegram.org/bot{botToken}/sendMessage";
             using var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
             using var response = await _httpClient.PostAsync(url, content, cancellationToken);
 
@@ -246,17 +253,28 @@ public class TelegramNotificationChannel : INotificationChannel, IDisposable
                 return true;
             }
 
-            string err = await response.Content.ReadAsStringAsync(cancellationToken);
+            string err = (await response.Content.ReadAsStringAsync(cancellationToken)).Replace(botToken, "***", StringComparison.Ordinal);
             _logger.LogWarning("Telegram delivery returned status {Status}: {Response}", response.StatusCode, err);
             LastError = $"Telegram API returned HTTP {(int)response.StatusCode}: {err}";
             return false;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to deliver Telegram notification: {Message}", ex.Message);
-            LastError = $"Telegram delivery failed: {ex.Message}";
+            string safeError = ex.Message.Replace(_options.BotToken.Trim(), "***", StringComparison.Ordinal);
+            _logger.LogError("Failed to deliver Telegram notification: {Message}", safeError);
+            LastError = $"Telegram delivery failed: {safeError}";
             return false;
         }
+    }
+
+    private static string EscapeTelegramMarkdown(string input)
+    {
+        if (string.IsNullOrEmpty(input)) return input;
+        return input
+            .Replace("_", "\\_")
+            .Replace("*", "\\*")
+            .Replace("`", "\\`")
+            .Replace("[", "\\[");
     }
 }
 
@@ -354,9 +372,10 @@ public class WebhookNotificationChannel : INotificationChannel, IDisposable
                     }
                 };
             }
-            else if (url.Contains("office.com", StringComparison.OrdinalIgnoreCase) ||
-                     url.Contains("logic.azure.com", StringComparison.OrdinalIgnoreCase) ||
-                     url.Contains("teams", StringComparison.OrdinalIgnoreCase))
+            else if (url.Contains(".office.com/", StringComparison.OrdinalIgnoreCase) ||
+                     url.Contains(".office365.com/", StringComparison.OrdinalIgnoreCase) ||
+                     url.Contains(".logic.azure.com", StringComparison.OrdinalIgnoreCase) ||
+                     url.Contains("teams.microsoft.com", StringComparison.OrdinalIgnoreCase))
             {
                 string themeColor = message.Level.ToLowerInvariant() switch
                 {
