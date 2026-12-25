@@ -63,7 +63,7 @@ public class NamedPipeServer : INamedPipeServer
                 var pipeSecurity = new PipeSecurity();
                 pipeSecurity.AddAccessRule(new PipeAccessRule(
                     new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null),
-                    PipeAccessRights.ReadWrite | PipeAccessRights.CreateNewInstance,
+                    PipeAccessRights.ReadWrite,
                     AccessControlType.Allow));
                 pipeSecurity.AddAccessRule(new PipeAccessRule(
                     new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
