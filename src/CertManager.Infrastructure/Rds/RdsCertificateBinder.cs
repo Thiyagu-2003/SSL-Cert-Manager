@@ -90,13 +90,6 @@ public class RdsCertificateBinder : IRdsCertificateBinder
 
         var result = new RdsBindingResult { NewThumbprint = cleanThumb };
 
-        if (!OperatingSystem.IsWindows())
-        {
-            result.Success = false;
-            result.Message = "Operating system is not Windows.";
-            return Task.FromResult(result);
-        }
-
         if (cleanThumb.Length != 40 || !cleanThumb.All(c => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F')))
         {
             result.Success = false;
@@ -104,9 +97,16 @@ public class RdsCertificateBinder : IRdsCertificateBinder
             return Task.FromResult(result);
         }
 
+        if (!OperatingSystem.IsWindows())
+        {
+            result.Success = false;
+            result.Message = "Operating system is not Windows.";
+            return Task.FromResult(result);
+        }
+
         try
         {
-            // Verify certificate exists in LocalMachine\My
+            // Verify certificate exists in LocalMachine\My and has a private key
             using var store = new X509Store(StoreName.My, StoreLocation.LocalMachine);
             store.Open(OpenFlags.ReadOnly);
             var matches = store.Certificates.Find(X509FindType.FindByThumbprint, cleanThumb, false);
@@ -116,6 +116,13 @@ public class RdsCertificateBinder : IRdsCertificateBinder
                 {
                     result.Success = false;
                     result.Message = $"Certificate with thumbprint {cleanThumb} was not found in LocalMachine\\My store.";
+                    return Task.FromResult(result);
+                }
+
+                if (!matches[0].HasPrivateKey)
+                {
+                    result.Success = false;
+                    result.Message = $"Certificate {cleanThumb} does not have an associated private key and cannot be bound to RDP.";
                     return Task.FromResult(result);
                 }
             }
