@@ -102,12 +102,10 @@ public class IisServerAdapter : IIisServerAdapter
                 {
                     string protocol = b.Protocol;
                     string bindingInfo = b.BindingInformation ?? string.Empty;
-                    string[] parts = bindingInfo.Split(':');
-                    string ip = parts.Length > 0 && !string.IsNullOrWhiteSpace(parts[0]) ? parts[0] : (b.EndPoint?.Address?.ToString() ?? "*");
-                    int port = parts.Length > 1 && int.TryParse(parts[1], out var parsedPort)
-                        ? parsedPort
-                        : (b.EndPoint?.Port ?? (protocol.Equals("https", StringComparison.OrdinalIgnoreCase) ? 443 : 80));
-                    string host = !string.IsNullOrWhiteSpace(b.Host) ? b.Host : (parts.Length > 2 ? parts[2] : string.Empty);
+                    var (parsedIp, parsedPort, parsedHost) = ParseBindingInfo(bindingInfo, protocol);
+                    string ip = !string.IsNullOrWhiteSpace(parsedIp) ? parsedIp : (b.EndPoint?.Address?.ToString() ?? "*");
+                    int port = parsedPort ?? (b.EndPoint?.Port ?? (protocol.Equals("https", StringComparison.OrdinalIgnoreCase) ? 443 : 80));
+                    string host = !string.IsNullOrWhiteSpace(b.Host) ? b.Host : parsedHost;
                     bool isHttps = protocol.Equals("https", StringComparison.OrdinalIgnoreCase);
 
                     string? thumbprint = null;
@@ -187,12 +185,12 @@ public class IisServerAdapter : IIisServerAdapter
                 return Task.FromResult(new DeploymentResult(false, $"IIS Site with ID {target.SiteId} not found.", null));
             }
 
-            int GetPort(Binding b) => b.EndPoint?.Port ?? 
-                (int.TryParse(b.BindingInformation?.Split(':').ElementAtOrDefault(1), out var p) ? p : 
+            int GetPort(Binding b) => b.EndPoint?.Port ??
+                (ParseBindingInfo(b.BindingInformation ?? string.Empty, b.Protocol).Port ??
                 (b.Protocol.Equals("https", StringComparison.OrdinalIgnoreCase) ? 443 : 80));
 
-            string GetHost(Binding b) => !string.IsNullOrEmpty(b.Host) ? b.Host : 
-                (b.BindingInformation?.Split(':').ElementAtOrDefault(2) ?? string.Empty);
+            string GetHost(Binding b) => !string.IsNullOrEmpty(b.Host) ? b.Host :
+                ParseBindingInfo(b.BindingInformation ?? string.Empty, b.Protocol).Host;
 
             // Look for existing HTTPS binding matching target hostname/port
             var existingBinding = site.Bindings.FirstOrDefault(b =>
@@ -266,12 +264,12 @@ public class IisServerAdapter : IIisServerAdapter
                 return Task.FromResult(new HealthCheckResult(false, $"IIS Site with ID {target.SiteId} not found."));
             }
 
-            int GetPort(Binding b) => b.EndPoint?.Port ?? 
-                (int.TryParse(b.BindingInformation?.Split(':').ElementAtOrDefault(1), out var p) ? p : 
+            int GetPort(Binding b) => b.EndPoint?.Port ??
+                (ParseBindingInfo(b.BindingInformation ?? string.Empty, b.Protocol).Port ??
                 (b.Protocol.Equals("https", StringComparison.OrdinalIgnoreCase) ? 443 : 80));
 
-            string GetHost(Binding b) => !string.IsNullOrEmpty(b.Host) ? b.Host : 
-                (b.BindingInformation?.Split(':').ElementAtOrDefault(2) ?? string.Empty);
+            string GetHost(Binding b) => !string.IsNullOrEmpty(b.Host) ? b.Host :
+                ParseBindingInfo(b.BindingInformation ?? string.Empty, b.Protocol).Host;
 
             bool verified = site.Bindings.Any(b =>
                 b.Protocol.Equals("https", StringComparison.OrdinalIgnoreCase) &&
@@ -302,10 +300,30 @@ public class IisServerAdapter : IIisServerAdapter
 
         try
         {
-            string content = File.ReadAllText(webConfigPath);
-            return content.Contains("CertFlow HTTP to HTTPS", StringComparison.OrdinalIgnoreCase) ||
-                   (content.Contains("Redirect", StringComparison.OrdinalIgnoreCase) &&
-                    content.Contains("{HTTPS}", StringComparison.OrdinalIgnoreCase));
+            var doc = XDocument.Load(webConfigPath);
+            var rules = doc.Element("configuration")
+                ?.Element("system.webServer")
+                ?.Element("rewrite")
+                ?.Element("rules")
+                ?.Elements("rule");
+
+            if (rules == null) return false;
+
+            return rules.Any(r =>
+            {
+                bool enabled = !string.Equals((string?)r.Attribute("enabled"), "false", StringComparison.OrdinalIgnoreCase);
+                if (!enabled) return false;
+
+                string? name = (string?)r.Attribute("name");
+                if (string.Equals(name, "CertFlow HTTP to HTTPS", StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                bool checksHttpsOff = r.Element("conditions")?.Elements("add")
+                    .Any(c => string.Equals((string?)c.Attribute("input"), "{HTTPS}", StringComparison.OrdinalIgnoreCase) &&
+                              string.Equals((string?)c.Attribute("pattern"), "off", StringComparison.OrdinalIgnoreCase)) == true;
+                bool redirects = string.Equals((string?)r.Element("action")?.Attribute("type"), "Redirect", StringComparison.OrdinalIgnoreCase);
+                return checksHttpsOff && redirects;
+            });
         }
         catch
         {
@@ -336,7 +354,8 @@ public class IisServerAdapter : IIisServerAdapter
                 }
                 catch
                 {
-                    doc = new XDocument(new XElement("configuration", new XElement("system.webServer")));
+                    // Do not overwrite an existing malformed web.config with an empty document
+                    return Task.FromResult(false);
                 }
             }
             else
@@ -417,5 +436,38 @@ public class IisServerAdapter : IIisServerAdapter
         {
             return Task.FromResult(false);
         }
+    }
+
+    public static (string Ip, int? Port, string Host) ParseBindingInfo(string bindingInfo, string protocol)
+    {
+        if (string.IsNullOrEmpty(bindingInfo))
+        {
+            return ("*", null, string.Empty);
+        }
+
+        // Handle bracketed IPv6 bindings such as "[::1]:443:example.com" or "[2001:db8::1]:80:"
+        if (bindingInfo.StartsWith('['))
+        {
+            int closeBracket = bindingInfo.IndexOf(']');
+            if (closeBracket > 0)
+            {
+                string ip = bindingInfo[..(closeBracket + 1)];
+                string rest = closeBracket + 1 < bindingInfo.Length ? bindingInfo[(closeBracket + 1)..] : string.Empty;
+                if (rest.StartsWith(':'))
+                {
+                    string[] restParts = rest[1..].Split(':', 2);
+                    int? port = int.TryParse(restParts[0], out int p) ? p : null;
+                    string host = restParts.Length > 1 ? restParts[1] : string.Empty;
+                    return (ip, port, host);
+                }
+                return (ip, null, string.Empty);
+            }
+        }
+
+        string[] parts = bindingInfo.Split(':', 3);
+        string parsedIp = parts.Length > 0 && !string.IsNullOrWhiteSpace(parts[0]) ? parts[0] : "*";
+        int? parsedPort = parts.Length > 1 && int.TryParse(parts[1], out int prt) ? prt : null;
+        string parsedHost = parts.Length > 2 ? parts[2] : string.Empty;
+        return (parsedIp, parsedPort, parsedHost);
     }
 }
