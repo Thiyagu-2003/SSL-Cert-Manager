@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a new capability or improvement for CertFlow
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What operational hurdle or workflow gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the feature, provider, or UI improvement you would like to see.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - ACME / Certificate Authorities
+        - DNS-01 Providers
+        - IIS / RDP Integration
+        - Schannel / TLS Diagnostics
+        - Notifications & Hooks
+        - Desktop UI / UX
+        - CLI / Windows Service
+        - Other
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Any RFC links, screenshots, or related tools for reference.

@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a bug or crash in CertFlow
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue! Please include as much detail as possible so we can reproduce and fix it quickly.
+  - type: input
+    id: version
+    attributes:
+      label: CertFlow Version
+      placeholder: e.g. v2.2.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows / IIS Version
+      placeholder: e.g. Windows Server 2022, IIS 10.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Runtime Mode
+      options:
+        - Standalone In-Process (GUI only)
+        - Windows Service (--install-service)
+        - Build from Source (dotnet run)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open CertFlow
+        2. Navigate to ...
+        3. Click ...
+        4. See error
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Activity Logs / Errors
+      description: Paste any sanitized log entries (redact tokens, keys, and SMTP passwords).
+      render: text
