@@ -85,9 +85,22 @@ public static class Program
 
         // sc create CertFlow binPath= "\"C:\path\CertFlow.exe\" --service" start= auto DisplayName= "CertFlow SSL/TLS Automation Service"
         string binPathArg = $"\"\\\"{exePath}\\\" --service\"";
-        RunScCommand($"create CertFlow binPath= {binPathArg} start= auto DisplayName= \"CertFlow SSL/TLS Automation Service\"");
+        int createCode = RunScCommand($"create CertFlow binPath= {binPathArg} start= auto DisplayName= \"CertFlow SSL/TLS Automation Service\"");
+        if (createCode != 0)
+        {
+            Console.WriteLine($"\n[ERROR] Failed to register CertFlow service (sc.exe exit code {createCode}). Ensure you are running as Administrator.\n");
+            Environment.ExitCode = createCode;
+            return;
+        }
+
         RunScCommand("description CertFlow \"Automates SSL/TLS certificate ordering, Let's Encrypt renewal, ACME challenge validation, and IIS bindings.\"");
-        RunScCommand("start CertFlow");
+        int startCode = RunScCommand("start CertFlow");
+        if (startCode != 0)
+        {
+            Console.WriteLine($"\n[WARNING] CertFlow service was registered, but failed to start (sc.exe exit code {startCode}).\n");
+            Environment.ExitCode = startCode;
+            return;
+        }
 
         Console.WriteLine("\n[OK] CertFlow Windows Service successfully installed and started.");
         Console.WriteLine("     To manage the service, use 'CertFlow.exe --uninstall-service' or Windows Services (services.msc).\n");
@@ -100,12 +113,18 @@ public static class Program
         Console.WriteLine("=========================================================");
 
         RunScCommand("stop CertFlow");
-        RunScCommand("delete CertFlow");
+        int deleteCode = RunScCommand("delete CertFlow");
+        if (deleteCode != 0)
+        {
+            Console.WriteLine($"\n[ERROR] Failed to delete CertFlow service (sc.exe exit code {deleteCode}). Ensure you are running as Administrator.\n");
+            Environment.ExitCode = deleteCode;
+            return;
+        }
 
         Console.WriteLine("\n[OK] CertFlow Windows Service removed.\n");
     }
 
-    private static void RunScCommand(string arguments)
+    private static int RunScCommand(string arguments)
     {
         try
         {
@@ -132,11 +151,14 @@ public static class Program
                 {
                     Console.WriteLine($"[sc error]: {error.Trim()}");
                 }
+                return process.HasExited ? process.ExitCode : -1;
             }
+            return -1;
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[Error executing sc.exe]: {ex.Message}");
+            return -1;
         }
     }
 
