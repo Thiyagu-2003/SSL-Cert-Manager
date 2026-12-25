@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CertFlow — Autonomous SSL/TLS Lifecycle &amp; IIS Automation for Windows</title>
+  <meta name="description" content="Open-source, single-file Windows SSL/TLS certificate manager for Microsoft IIS. Features embedded HTTP.sys challenges, multi-CA failover, ACME ARI 90-day Gantt scheduling, Windows Schannel TLS 1.3 hardening, RDP binding, and encrypted vault backup.">
+  <meta name="theme-color" content="#0F172A">
+  <link rel="canonical" href="https://thiyagu-2003.github.io/SSL-Cert-Manager/">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="icon" href="assets/certflow-logo.svg" type="image/svg+xml">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CertFlow — Autonomous SSL/TLS Lifecycle for Windows &amp; IIS">
+  <meta property="og:description" content="Self-contained single-file executable combining a modern WPF desktop UI, 24/7 Windows Service, transactional IIS bindings, multi-CA failover, and RFC 8737 ACME ARI.">
+  <meta property="og:url" content="https://thiyagu-2003.github.io/SSL-Cert-Manager/">
+  <meta property="og:image" content="https://thiyagu-2003.github.io/SSL-Cert-Manager/assets/og-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="675">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CertFlow — SSL/TLS Lifecycle &amp; IIS Automation">
+  <meta name="twitter:description" content="True single-file Windows SSL/TLS manager with embedded HTTP.sys, Schannel TLS 1.3 hardening, live handshake probing, and 90-day ARI scheduling.">
+  <meta name="twitter:image" content="https://thiyagu-2003.github.io/SSL-Cert-Manager/assets/og-preview.jpg">
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="site-logo" href="#top" aria-label="CertFlow Home">
+        <img src="assets/certflow-logo.svg" alt="" width="34" height="34" class="logo-mark">
+        <span class="logo-wordmark">CertFlow</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#compare">Compare</a></li>
+          <li><a href="#quickstart">Quick Start</a></li>
+          <li><a href="#releases">Releases</a></li>
+          <li class="nav-divider" aria-hidden="true"></li>
+          <li>
+            <a class="nav-github" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager" target="_blank" rel="noopener noreferrer">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+              </svg>
+              <span>GitHub</span>
+              <span class="star-pill" id="nav-stars" hidden>0</span>
+            </a>
+          </li>
+          <li>
+            <a class="btn btn-primary btn-sm nav-cta" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/download/v2.2.0/CertFlow.exe" data-latest-download>
+              Download <span data-latest-version>v2.2.0</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">Open-Source Windows &amp; IIS Certificate Engine</p>
+          <h1 id="hero-title" tabindex="-1">Autonomous SSL/TLS lifecycle without the fragility.</h1>
+          <p class="hero-lead">
+            <strong>CertFlow</strong> packages a crisp WPF desktop console, a 24/7 background Windows Service,
+            kernel-level <code>HTTP.sys</code> ACME challenges, transactional IIS binding rollback, and Windows
+            Schannel TLS 1.3 hardening into a single self-contained executable.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/download/v2.2.0/CertFlow.exe" data-latest-download>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 9h-4V3H9v6H5l7 7 7-7ZM5 18v2h14v-2H5Z"/>
+              </svg>
+              <span>Download CertFlow.exe</span>
+            </a>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager" target="_blank" rel="noopener noreferrer">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+              </svg>
+              <span>View Source</span>
+            </a>
+          </div>
+
+          <ul class="hero-meta" aria-label="Release specifications">
+            <li><span data-latest-version>v2.2.0</span> &middot; win-x64</li>
+            <li>74.5 MB self-contained</li>
+            <li>.NET 8.0 runtime bundled</li>
+            <li>Apache 2.0 License</li>
+          </ul>
+        </div>
+
+        <!-- Interactive Desktop Showcase -->
+        <div class="hero-preview" aria-label="Interactive preview of the CertFlow desktop interface">
+          <div class="app-frame">
+            <div class="app-titlebar">
+              <div class="app-titlebar-left">
+                <img src="assets/certflow-logo.svg" alt="" width="16" height="16">
+                <span>CertFlow — Automated SSL/TLS Lifecycle Manager</span>
+              </div>
+              <div class="app-window-controls" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+
+            <div class="app-body">
+              <aside class="app-sidebar" aria-label="Preview navigation">
+                <div class="app-brand">
+                  <img src="assets/certflow-logo.svg" alt="" width="28" height="28">
+                  <div>
+                    <div class="app-brand-name">CertFlow</div>
+                    <div class="app-brand-sub">v2.2.0</div>
+                  </div>
+                </div>
+
+                <div class="preview-tablist" role="tablist" aria-orientation="vertical" aria-label="Application views">
+                  <button type="button" role="tab" id="tab-overview" aria-selected="true" class="preview-tab">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z"/></svg>
+                    <span>Dashboard</span>
+                  </button>
+                  <button type="button" role="tab" id="tab-gantt" aria-selected="false" tabindex="-1" class="preview-tab">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2 3h2v18H2V3Zm4 2h12v3H6V5Zm0 5h16v3H6v-3Zm0 5h8v3H6v-3Z"/></svg>
+                    <span>90-Day Gantt</span>
+                  </button>
+                  <button type="button" role="tab" id="tab-probe" aria-selected="false" tabindex="-1" class="preview-tab">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4Zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8Z"/></svg>
+                    <span>TLS Probe</span>
+                  </button>
+                  <button type="button" role="tab" id="tab-alerts" aria-selected="false" tabindex="-1" class="preview-tab">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2Zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2Z"/></svg>
+                    <span>Alerts</span>
+                  </button>
+                </div>
+
+                <div class="app-engine-status">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <div>
+                    <div class="status-label">Engine Active</div>
+                    <div class="status-detail">Named Pipe IPC</div>
+                  </div>
+                </div>
+              </aside>
+
+              <div class="app-canvas">
+                <!-- Tab Panel: Overview -->
+                <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" class="preview-panel">
+                  <div class="panel-inner">
+                    <div class="panel-head">
+                      <div>
+                        <div class="panel-title">Fleet Overview</div>
+                        <div class="panel-sub">Sample IIS inventory &amp; autonomous worker status</div>
+                      </div>
+                      <span class="grade-chip">All Healthy</span>
+                    </div>
+
+                    <div class="kpi-row">
+                      <div class="kpi-tile">
+                        <span class="kpi-num">12</span>
+                        <span class="kpi-label">Active Certs</span>
+                      </div>
+                      <div class="kpi-tile">
+                        <span class="kpi-num kpi-accent">2</span>
+                        <span class="kpi-label">In ARI Window</span>
+                      </div>
+                      <div class="kpi-tile">
+                        <span class="kpi-num kpi-ok">A+</span>
+                        <span class="kpi-label">Avg TLS Grade</span>
+                      </div>
+                    </div>
+
+                    <ul class="site-list">
+                      <li class="site-row">
+                        <div>
+                          <div class="site-domain">api.example.com</div>
+                          <div class="site-meta">ECDSA P-256 &middot; Let's Encrypt &middot; HTTP-01</div>
+                        </div>
+                        <span class="badge badge-ok">74d left</span>
+                      </li>
+                      <li class="site-row">
+                        <div>
+                          <div class="site-domain">*.internal.example.com</div>
+                          <div class="site-meta">ECDSA P-384 &middot; ZeroSSL &middot; Route 53 DNS-01</div>
+                        </div>
+                        <span class="badge badge-ari">ARI due</span>
+                      </li>
+                      <li class="site-row">
+                        <div>
+                          <div class="site-domain">portal.example.com</div>
+                          <div class="site-meta">RSA 2048 &middot; Google Trust &middot; IIS SNI + HSTS</div>
+                        </div>
+                        <span class="badge badge-ok">51d left</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Tab Panel: 90-Day Gantt -->
+                <div role="tabpanel" id="panel-gantt" aria-labelledby="tab-gantt" class="preview-panel" hidden="until-found">
+                  <div class="panel-inner">
+                    <div class="panel-head">
+                      <div>
+                        <div class="panel-title">90-Day Renewal Horizon</div>
+                        <div class="panel-sub">Fleet alignment with RFC 8737 ACME ARI windows</div>
+                      </div>
+                    </div>
+
+                    <div class="gantt-legend">
+                      <span><i class="dot dot-ok"></i>Active (0–60d)</span>
+                      <span><i class="dot dot-ari"></i>ARI (60–76d)</span>
+                      <span><i class="dot dot-warn"></i>Warn (76–87d)</span>
+                      <span><i class="dot dot-crit"></i>Crit (87–90d)</span>
+                    </div>
+
+                    <div class="gantt-mini">
+                      <div class="gantt-track-row">
+                        <div class="gantt-label">api.example.com <span>Day 16</span></div>
+                        <div class="gantt-bar-bg">
+                          <span class="gantt-zone zone-ari" style="--z-start: 66.6%; --z-w: 17.8%;"></span>
+                          <span class="gantt-zone zone-warn" style="--z-start: 84.4%; --z-w: 12.2%;"></span>
+                          <span class="gantt-fill fill-ok" style="--f-w: 18%;"></span>
+                        </div>
+                      </div>
+                      <div class="gantt-track-row">
+                        <div class="gantt-label">*.internal.example.com <span>Day 68</span></div>
+                        <div class="gantt-bar-bg">
+                          <span class="gantt-zone zone-ari" style="--z-start: 66.6%; --z-w: 17.8%;"></span>
+                          <span class="gantt-zone zone-warn" style="--z-start: 84.4%; --z-w: 12.2%;"></span>
+                          <span class="gantt-fill fill-ari" style="--f-w: 75.5%;"></span>
+                        </div>
+                      </div>
+                      <div class="gantt-track-row">
+                        <div class="gantt-label">portal.example.com <span>Day 39</span></div>
+                        <div class="gantt-bar-bg">
+                          <span class="gantt-zone zone-ari" style="--z-start: 66.6%; --z-w: 17.8%;"></span>
+                          <span class="gantt-zone zone-warn" style="--z-start: 84.4%; --z-w: 12.2%;"></span>
+                          <span class="gantt-fill fill-ok" style="--f-w: 43.3%;"></span>
+                        </div>
+                      </div>
+                      <div class="gantt-track-row">
+                        <div class="gantt-label">rdp.example.com <span>Day 80</span></div>
+                        <div class="gantt-bar-bg">
+                          <span class="gantt-zone zone-ari" style="--z-start: 66.6%; --z-w: 17.8%;"></span>
+                          <span class="gantt-zone zone-warn" style="--z-start: 84.4%; --z-w: 12.2%;"></span>
+                          <span class="gantt-fill fill-warn" style="--f-w: 88.8%;"></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="gantt-axis" aria-hidden="true">
+                      <span>Day 0</span><span>Day 30</span><span>Day 60</span><span>Day 90</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab Panel: TLS Probe -->
+                <div role="tabpanel" id="panel-probe" aria-labelledby="tab-probe" class="preview-panel" hidden="until-found">
+                  <div class="panel-inner">
+                    <div class="panel-head">
+                      <div>
+                        <div class="panel-title">Live TLS Handshake Probe</div>
+                        <div class="panel-sub">Direct port 443 SNI negotiation check</div>
+                      </div>
+                      <span class="grade-chip grade-aplus">Grade A+</span>
+                    </div>
+
+                    <dl class="probe-grid">
+                      <div>
+                        <dt>Negotiated Protocol</dt>
+                        <dd>TLS 1.3</dd>
+                      </div>
+                      <div>
+                        <dt>Cipher Suite</dt>
+                        <dd><code>TLS_AES_256_GCM_SHA384</code></dd>
+                      </div>
+                      <div>
+                        <dt>Key Algorithm</dt>
+                        <dd>ECDSA P-256 (ES256)</dd>
+                      </div>
+                      <div>
+                        <dt>HSTS Header</dt>
+                        <dd>Enabled &middot; max-age=31536000</dd>
+                      </div>
+                      <div>
+                        <dt>Trust Chain</dt>
+                        <dd>Complete &middot; Root Trusted</dd>
+                      </div>
+                      <div>
+                        <dt>Schannel Policy</dt>
+                        <dd>SSL/TLS 1.0–1.1 Disabled</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+
+                <!-- Tab Panel: Alerts -->
+                <div role="tabpanel" id="panel-alerts" aria-labelledby="tab-alerts" class="preview-panel" hidden="until-found">
+                  <div class="panel-inner">
+                    <div class="panel-head">
+                      <div>
+                        <div class="panel-title">Notifications &amp; Alerts</div>
+                        <div class="panel-sub">Multi-channel lifecycle &amp; expiry dispatch</div>
+                      </div>
+                    </div>
+
+                    <ul class="alert-list">
+                      <li>
+                        <div>
+                          <strong>Microsoft Teams</strong>
+                          <span>Renewal Succeeded &middot; Expiry 14d/7d/1d</span>
+                        </div>
+                        <span class="toggle-pill">Active</span>
+                      </li>
+                      <li>
+                        <div>
+                          <strong>Discord &amp; Slack Webhooks</strong>
+                          <span>Rich color-coded embeds &amp; severity bands</span>
+                        </div>
+                        <span class="toggle-pill">Active</span>
+                      </li>
+                      <li>
+                        <div>
+                          <strong>SMTP Email Relay</strong>
+                          <span>Multi-recipient &middot; Masked credentials</span>
+                        </div>
+                        <span class="toggle-pill">Active</span>
+                      </li>
+                      <li>
+                        <div>
+                          <strong>Telegram / Pushover / Gotify</strong>
+                          <span>Instant mobile &amp; self-hosted push alerts</span>
+                        </div>
+                        <span class="toggle-pill toggle-ready">Ready</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="preview-caption">Interactive UI preview with sample domain data &mdash; click the sidebar tabs to explore views.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Release Verification Strip -->
+    <section class="verify-strip" aria-label="Latest release verification details">
+      <div class="container verify-inner">
+        <div class="verify-stats">
+          <div class="verify-item">
+            <span class="verify-label">Latest Release</span>
+            <strong data-latest-version>v2.2.0</strong>
+          </div>
+          <div class="verify-item">
+            <span class="verify-label">Unit Tests</span>
+            <strong>150 passing</strong>
+          </div>
+          <div class="verify-item">
+            <span class="verify-label">CAs Supported</span>
+            <strong>6+ ACME</strong>
+          </div>
+          <div class="verify-item">
+            <span class="verify-label">Alert Channels</span>
+            <strong>8 native</strong>
+          </div>
+          <div class="verify-item" id="download-count-item" hidden>
+            <span class="verify-label">Downloads</span>
+            <strong id="total-downloads">0</strong>
+          </div>
+        </div>
+
+        <div class="verify-checksum copyable">
+          <span class="verify-label" id="sha-label">SHA-256 (CertFlow.exe)</span>
+          <div class="checksum-box">
+            <code id="sha256-value">AAD6A6533A119B544271B9ABD80121100B06EDF0BCAD94D734931193E7D77456</code>
+            <span class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="sha256-value" aria-label="Copy SHA-256 checksum">
+                <svg class="icon-copy" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1Zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2Zm0 16H8V7h11v14Z"/></svg>
+                <svg class="icon-check" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Capabilities</p>
+          <h2 id="features-title">Built for production Windows &amp; IIS reliability</h2>
+          <p class="section-lead">Every feature is engineered to prevent missed renewals, avoid CA rate limits, eliminate broken bindings, and keep TLS posture modern with zero third-party agents.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M11 21 17.5 13H13V3L6.5 11H11v10Z"/></svg>
+            </div>
+            <h3>Embedded HTTP.sys Engine</h3>
+            <p>Kernel-mode listener intercepts <code>http://+:80/.well-known/acme-challenge/</code> in memory—answering Let's Encrypt probes even if the target IIS site is stopped or bound to a custom port.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-1 17.93A8 8 0 0 1 4.07 13H7a12 12 0 0 0 1.4 4.86A7.9 7.9 0 0 1 11 19.93ZM4.07 11A8 8 0 0 1 11 4.07a7.9 7.9 0 0 1-2.6 2.07A12 12 0 0 0 7 11H4.07ZM13 4.07A8 8 0 0 1 19.93 11H17a12 12 0 0 0-1.4-4.86A7.9 7.9 0 0 1 13 4.07ZM13 19.93a7.9 7.9 0 0 1 2.6-2.07A12 12 0 0 0 17 13h2.93A8 8 0 0 1 13 19.93Z"/></svg>
+            </div>
+            <h3>Multi-CA &amp; Auto-Failover</h3>
+            <p>Switch instantly between Let's Encrypt, ZeroSSL, Google Trust Services, BuyPass, custom ACME directories, or local dev self-signed certs—with automatic secondary CA failover on rate limits.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4Zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8Z"/></svg>
+            </div>
+            <h3>1-Click Schannel &amp; HSTS Hardening</h3>
+            <p>Enables TLS 1.3 &amp; 1.2, disables SSL 2/3 and TLS 1.0/1.1, blocks RC4/3DES/DES/MD5 ciphers via Windows Schannel registry keys, and toggles <code>web.config</code> HTTPS redirect + HSTS headers.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 1 0 14 15.5l.27.28v.79l5 4.99L20.49 19l-4.99-5ZM9.5 14A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14Z"/></svg>
+            </div>
+            <h3>Pre-Flight &amp; Live TLS Probes</h3>
+            <p>Validate DNS A/AAAA records, public IP match, port 80 reachability, and loopback responses before calling the CA. Inspect live port 443 handshakes and earn A+ health grades in-app.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12.65 10A6 6 0 1 0 12.65 14H17v4h4v-4h2v-4H12.65ZM7 14a2 2 0 1 1 2-2 2 2 0 0 1-2 2Z"/></svg>
+            </div>
+            <h3>Cloud DNS-01 &amp; Wildcards</h3>
+            <p>Issue apex and wildcard (<code>*.domain.com</code>) certificates via Cloudflare, AWS Route 53, Azure DNS, or interactive manual DNS with DoH propagation verification and automatic TXT cleanup.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2Zm-9-2a3 3 0 0 1 6 0v2H9V6Zm3 11a2 2 0 1 1 2-2 2 2 0 0 1-2 2Z"/></svg>
+            </div>
+            <h3>AES-256-GCM Encrypted Vault</h3>
+            <p>Export ACME private keys, certificate metadata, webhooks, and renewal policies into a portable <code>.vault</code> archive protected by PBKDF2 (100,000 SHA-256 iterations) and AES-256-GCM.</p>
+          </article>
+        </div>
+
+        <!-- Secondary capability pills -->
+        <div class="extras-strip reveal">
+          <div class="extra-item">
+            <strong>ECDSA P-256 &amp; P-384</strong>
+            <span>Faster handshakes + RSA 2048/4096 compatibility and automated store pruning.</span>
+          </div>
+          <div class="extra-item">
+            <strong>Multi-Format Export</strong>
+            <span>1-click PFX/PKCS#12, PEM (CRT+KEY for Nginx/Node/Docker), and Windows CCS sync.</span>
+          </div>
+          <div class="extra-item">
+            <strong>RDP Auto-Binding</strong>
+            <span>Bind renewed certs directly to Windows Remote Desktop with <code>NETWORK SERVICE</code> ACLs.</span>
+          </div>
+          <div class="extra-item">
+            <strong>Post-Renewal Hooks</strong>
+            <span>Trigger <code>.ps1</code>, <code>.bat</code>, executables, or safe service restarts with <code>{Domain}</code> &amp; <code>{PfxPath}</code>.</span>
+          </div>
+        </div>
+
+        <!-- Interactive 90-Day Renewal Horizon Explainer -->
+        <div class="ari-panel reveal">
+          <div class="ari-header">
+            <div>
+              <h3>90-Day Renewal Horizon &amp; ACME ARI</h3>
+              <p>Inspect how CertFlow maps certificate age across Web PKI validity windows using RFC 8737 Renewal Information.</p>
+            </div>
+            <span class="ari-day-badge" id="ari-day-readout">Day 68 &middot; ARI Window</span>
+          </div>
+
+          <div class="gantt-legend ari-legend" aria-hidden="true">
+            <span><i class="dot dot-ok"></i>Active (0–60d)</span>
+            <span><i class="dot dot-ari"></i>ACME ARI Optimal (60–76d)</span>
+            <span><i class="dot dot-warn"></i>Warning (76–87d)</span>
+            <span><i class="dot dot-crit"></i>Critical (87–90d)</span>
+          </div>
+
+          <div class="ari-bar" role="img" aria-label="90-day certificate lifecycle divided into Active days 0 to 60, ACME ARI Optimal Window days 60 to 76, Warning days 76 to 87, and Critical days 87 to 90">
+            <div class="ari-seg seg-active"></div>
+            <div class="ari-seg seg-ari"></div>
+            <div class="ari-seg seg-warn"></div>
+            <div class="ari-seg seg-crit"></div>
+            <div class="ari-marker" id="ari-marker" style="--marker-pct: 75.5%;"></div>
+          </div>
+
+          <div class="ari-controls">
+            <label for="ari-slider" class="visually-hidden">Simulate certificate age in days</label>
+            <input type="range" id="ari-slider" min="0" max="90" value="68" class="ari-slider">
+            <div class="ari-ticks" aria-hidden="true">
+              <span>Day 0 (Issued)</span>
+              <span>Day 30</span>
+              <span>Day 60 (33% left)</span>
+              <span>Day 76</span>
+              <span>Day 90 (Expires)</span>
+            </div>
+          </div>
+
+          <p class="ari-detail" id="ari-detail" aria-live="polite">
+            Optimal autonomous renewal window recommended by the CA via RFC 8737 ARI. CertFlow acquires a distributed SQLite lease lock, renews seamlessly, verifies the IIS binding, and dispatches success alerts.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Section -->
+    <section class="section section-alt" id="architecture" aria-labelledby="arch-title">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Architecture</p>
+          <h2 id="arch-title">Clean separation. Zero-latency IPC.</h2>
+          <p class="section-lead">Structured with Clean Architecture and DDD across eight focused .NET 8 assemblies, allowing CertFlow to run seamlessly in-process or as a hardened background Windows Service.</p>
+        </div>
+
+        <div class="arch-diagram reveal" aria-label="CertFlow system architecture layers">
+          <div class="arch-tier arch-client">
+            <div class="arch-tier-tag">Presentation Layer</div>
+            <h3>CertFlow Desktop Client</h3>
+            <p>WPF / MVVM &middot; ClearType vector UI &middot; Hardware-accelerated &middot; Zero external DLLs</p>
+          </div>
+
+          <div class="arch-bridge" aria-hidden="true">
+            <span class="arch-bridge-line"></span>
+            <span class="arch-bridge-pill">Authenticated Named Pipe IPC &mdash; <code>\\.\pipe\CertManager.Ipc</code> &middot; Administrators ACL</span>
+            <span class="arch-bridge-line"></span>
+          </div>
+
+          <div class="arch-tier arch-host">
+            <div class="arch-tier-tag">Autonomous Host</div>
+            <h3>CertFlow Core Automation Host</h3>
+            <p>Headless 24/7 Windows Service Worker (<code>--service</code>) <em>or</em> In-Process GUI Engine Controller</p>
+          </div>
+
+          <div class="arch-connector" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+
+          <div class="arch-modules">
+            <div class="arch-module">
+              <h4>Application Workflows</h4>
+              <ul>
+                <li>Renewal &amp; ARI scheduler</li>
+                <li>IIS site auto-discovery</li>
+                <li>Pre-flight readiness checks</li>
+                <li>Live TLS handshake probe</li>
+              </ul>
+            </div>
+            <div class="arch-module">
+              <h4>SQLite WAL Persistence</h4>
+              <ul>
+                <li>Write-Ahead Logging mode</li>
+                <li>Distributed lease locks</li>
+                <li>Full issuance audit trail</li>
+                <li>AES-256-GCM vault export</li>
+              </ul>
+            </div>
+            <div class="arch-module">
+              <h4>Platform Integrations</h4>
+              <ul>
+                <li>IIS (<code>Microsoft.Web.Administration</code>)</li>
+                <li>HTTP.sys kernel responder</li>
+                <li>Cloudflare, Route 53, Azure DNS</li>
+                <li>8 notification channels &amp; hooks</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Section -->
+    <section class="section" id="compare" aria-labelledby="compare-title">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Comparison</p>
+          <h2 id="compare-title">How CertFlow compares</h2>
+          <p class="section-lead">An honest look at how CertFlow v2.2 stacks up against traditional GUI ACME managers and console-based Windows clients.</p>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrapper reveal">
+          <table class="compare-table">
+            <caption id="compare-caption" class="visually-hidden">Feature comparison between CertFlow v2.2, traditional GUI ACME tools, and win-acme</caption>
+            <thead>
+              <tr>
+                <th scope="col">Feature Category</th>
+                <th scope="col" class="col-certflow">CertFlow v2.2</th>
+                <th scope="col">Traditional GUI Tools</th>
+                <th scope="col">win-acme (wacs)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">User Interface</th>
+                <td class="col-certflow">Modern WPF, vector icons, clear light canvas</td>
+                <td>Legacy Metro dialogs, dense tabs</td>
+                <td>Console / CLI interactive only</td>
+              </tr>
+              <tr>
+                <th scope="row">Challenge Engine</th>
+                <td class="col-certflow">Embedded HTTP.sys + dual webroot fallback</td>
+                <td>Embedded HTTP.sys server</td>
+                <td>HTTP listener or IIS webroot</td>
+              </tr>
+              <tr>
+                <th scope="row">Pre-Flight Diagnostics</th>
+                <td class="col-certflow">1-click DNS, IP, Port 80 &amp; loopback check</td>
+                <td>Internal retry loop only</td>
+                <td>Basic verification flags</td>
+              </tr>
+              <tr>
+                <th scope="row">Schannel TLS Hardener</th>
+                <td class="col-certflow">1-click TLS 1.3/1.2 &amp; cipher blocker</td>
+                <td>Requires 3rd-party tools</td>
+                <td>Not included</td>
+              </tr>
+              <tr>
+                <th scope="row">Live TLS Handshake Probe</th>
+                <td class="col-certflow">In-app SNI probe &amp; A+ grading</td>
+                <td>External browser required</td>
+                <td>Not supported</td>
+              </tr>
+              <tr>
+                <th scope="row">Multi-CA &amp; Auto-Failover</th>
+                <td class="col-certflow">LE, ZeroSSL, GTS, BuyPass + failover</td>
+                <td>Manual multi-tab setup</td>
+                <td>CLI argument flags</td>
+              </tr>
+              <tr>
+                <th scope="row">90-Day Renewal Gantt</th>
+                <td class="col-certflow">Interactive fleet Gantt + ARI zones</td>
+                <td>Basic date labels</td>
+                <td>Terminal dates only</td>
+              </tr>
+              <tr>
+                <th scope="row">Encrypted Vault Backup</th>
+                <td class="col-certflow">AES-256-GCM <code>.vault</code> export/import</td>
+                <td>Unencrypted XML/JSON exports</td>
+                <td>Manual file copies</td>
+              </tr>
+              <tr>
+                <th scope="row">Alert Channels</th>
+                <td class="col-certflow">Teams, Discord, Slack, Telegram, Pushover, Gotify, Webhook, SMTP</td>
+                <td>Paid / email relays</td>
+                <td>Email / script execution</td>
+              </tr>
+              <tr>
+                <th scope="row">Packaging &amp; Runtime</th>
+                <td class="col-certflow">Single EXE, in-process or Windows Service</td>
+                <td>Strict client-service split</td>
+                <td>Scheduled Task</td>
+              </tr>
+              <tr>
+                <th scope="row">Open Source &amp; Tests</th>
+                <td class="col-certflow">Apache 2.0 &middot; 150 passing xUnit tests</td>
+                <td>Closed source core</td>
+                <td>Open source tests</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start & CLI Section -->
+    <section class="section section-alt" id="quickstart" aria-labelledby="quickstart-title">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Quick Start</p>
+          <h2 id="quickstart-title">Running in under 60 seconds</h2>
+          <p class="section-lead">No .NET runtime prerequisite, no external database setup, and no installer wizard. Download the single binary and launch.</p>
+        </div>
+
+        <div class="qs-tabs reveal">
+          <div class="qs-tablist" role="tablist" aria-label="Deployment methods">
+            <button type="button" role="tab" id="qs-tab-exe" aria-selected="true" class="qs-tab">Standalone EXE</button>
+            <button type="button" role="tab" id="qs-tab-service" aria-selected="false" tabindex="-1" class="qs-tab">Windows Service</button>
+            <button type="button" role="tab" id="qs-tab-source" aria-selected="false" tabindex="-1" class="qs-tab">From Source</button>
+          </div>
+
+          <div role="tabpanel" id="qs-panel-exe" aria-labelledby="qs-tab-exe" class="qs-panel">
+            <div class="qs-card">
+              <ol class="steps-list">
+                <li>Download <code>CertFlow.exe</code> from the <a href="#releases">latest GitHub Release</a> (~74.5 MB, self-contained win-x64).</li>
+                <li>Verify integrity using PowerShell before executing:</li>
+              </ol>
+              <div class="code-block copyable">
+                <div class="code-header">
+                  <span id="code-verify-label">PowerShell &mdash; Verify SHA-256 checksum</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-verify" aria-label="Copy checksum verification command">
+                      <svg class="icon-copy" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1Zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2Zm0 16H8V7h11v14Z"/></svg>
+                      <svg class="icon-check" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="code-verify-label" tabindex="0"><code id="code-verify">Get-FileHash .\CertFlow.exe -Algorithm SHA256
+# Expected: AAD6A6533A119B544271B9ABD80121100B06EDF0BCAD94D734931193E7D77456</code></pre>
+              </div>
+              <p class="qs-note">Double-click <code>CertFlow.exe</code> to open the desktop interface. If the Windows Service isn't installed, the in-process engine starts automatically.</p>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="qs-panel-service" aria-labelledby="qs-tab-service" class="qs-panel" hidden="until-found">
+            <div class="qs-card">
+              <p class="qs-note">Run CertFlow headless in the background so renewals execute even when nobody is logged into the Windows Server. Requires an elevated PowerShell prompt.</p>
+              <div class="code-block copyable">
+                <div class="code-header">
+                  <span id="code-svc-label">Elevated PowerShell &mdash; Register Windows Service</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-svc" aria-label="Copy Windows Service commands">
+                      <svg class="icon-copy" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1Zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2Zm0 16H8V7h11v14Z"/></svg>
+                      <svg class="icon-check" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="code-svc-label" tabindex="0"><code id="code-svc"># Register and start the background Windows Service
+.\CertFlow.exe --install-service
+
+# Confirm service health
+Get-Service -Name "CertFlow"
+
+# Open the desktop UI anytime to monitor
+.\CertFlow.exe
+
+# Uninstall if needed
+.\CertFlow.exe --uninstall-service</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="qs-panel-source" aria-labelledby="qs-tab-source" class="qs-panel" hidden="until-found">
+            <div class="qs-card">
+              <p class="qs-note">Requires Windows 10/11 or Server 2016+ and the <strong>.NET 8.0 SDK (LTS)</strong>. Unit tests run independently without IIS.</p>
+              <div class="code-block copyable">
+                <div class="code-header">
+                  <span id="code-src-label">PowerShell &mdash; Clone, test, and publish single file</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-src" aria-label="Copy build from source commands">
+                      <svg class="icon-copy" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1Zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2Zm0 16H8V7h11v14Z"/></svg>
+                      <svg class="icon-check" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="code-src-label" tabindex="0"><code id="code-src">git clone https://github.com/Thiyagu-2003/SSL-Cert-Manager.git
+cd SSL-Cert-Manager
+dotnet test
+
+dotnet publish src/CertManager.Desktop/CertManager.Desktop.csproj `
+  -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:EnableCompressionInSingleFile=true `
+  -p:DebugType=none -o ./dist/CertFlow/</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CLI Reference -->
+        <div class="cli-ref reveal">
+          <h3>CLI Reference</h3>
+          <div tabindex="0" role="region" aria-label="Command-line flags reference" class="table-wrapper">
+            <table class="cli-table">
+              <thead>
+                <tr>
+                  <th scope="col">Flag</th>
+                  <th scope="col">Behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>(none)</code></th>
+                  <td>Launches the CertFlow graphical desktop interface.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>--service</code></th>
+                  <td>Runs the headless background engine (used by Windows Service Control Manager).</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>--install-service</code></th>
+                  <td>Registers <code>CertFlow</code> as an Automatic-start Windows Service via <code>sc.exe</code>.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>--uninstall-service</code></th>
+                  <td>Gracefully stops and removes the <code>CertFlow</code> Windows Service.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>--help</code> / <code>-h</code></th>
+                  <td>Prints command-line usage details and exits.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Releases Section -->
+    <section class="section" id="releases" aria-labelledby="releases-title">
+      <div class="container">
+        <div class="section-header section-header-row">
+          <div>
+            <p class="section-eyebrow">Releases</p>
+            <h2 id="releases-title">Downloads &amp; Changelog</h2>
+            <p class="section-lead">Every release ships as a verified single-file Windows x64 executable with matching SHA-256 checksums on GitHub.</p>
+          </div>
+          <a class="btn btn-secondary" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases" target="_blank" rel="noopener noreferrer">
+            All GitHub Releases
+          </a>
+        </div>
+
+        <div class="releases-list" id="releases-list">
+          <!-- v2.2.0 -->
+          <article class="release-card release-latest reveal">
+            <div class="release-top">
+              <div>
+                <div class="release-heading">
+                  <h3>v2.2.0</h3>
+                  <span class="release-badge badge-latest">Latest</span>
+                </div>
+                <p class="release-meta">Released November 18, 2026 &middot; <code>CertFlow.exe</code> (74.5 MB, win-x64)</p>
+              </div>
+              <div class="release-actions">
+                <a class="btn btn-primary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/download/v2.2.0/CertFlow.exe">Download EXE</a>
+                <a class="btn btn-secondary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/download/v2.2.0/SHA256SUMS.txt">SHA256</a>
+              </div>
+            </div>
+            <p class="release-summary">Enterprise TLS hardening, live handshake probing, multi-CA failover, expanded cloud DNS, encrypted vault backup, 90-day ARI Gantt schedule, and full codebase audit.</p>
+            <details class="release-details" open>
+              <summary>What's included in v2.2.0</summary>
+              <ul>
+                <li><strong>Multi-CA &amp; Auto-Failover</strong>: Let's Encrypt, ZeroSSL, Google Trust Services, BuyPass, custom ACME endpoints, and automatic failover.</li>
+                <li><strong>Cryptography &amp; Hygiene</strong>: ECDSA P-256 / P-384 key generation and automated pruning of superseded certs in <code>LocalMachine\My</code>.</li>
+                <li><strong>Windows Schannel Hardener &amp; Live TLS Probe</strong>: 1-click TLS 1.3/1.2 registry hardening, insecure cipher deprecation, and in-app SNI handshake grading.</li>
+                <li><strong>Cloud DNS &amp; RDP</strong>: AWS Route 53, Azure DNS, and 1-click Remote Desktop Services (RDP-Tcp) certificate binding.</li>
+                <li><strong>Automation &amp; DR</strong>: Post-renewal hooks (<code>.ps1</code>, <code>.bat</code>, service restarts) and AES-256-GCM encrypted <code>.vault</code> backup/restore.</li>
+                <li><strong>Observability &amp; UX</strong>: Dedicated Notifications console (8 channels, multi-recipient SMTP, password eye toggle), 90-day Renewal Horizon Gantt schedule, and 150 passing tests.</li>
+              </ul>
+            </details>
+          </article>
+
+          <!-- v2.1.0 -->
+          <article class="release-card reveal">
+            <div class="release-top">
+              <div>
+                <div class="release-heading">
+                  <h3>v2.1.0</h3>
+                </div>
+                <p class="release-meta">Released November 18, 2026 &middot; <code>CertFlow.exe</code> (74.5 MB, win-x64)</p>
+              </div>
+              <div class="release-actions">
+                <a class="btn btn-secondary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/download/v2.1.0/CertFlow.exe">Download EXE</a>
+                <a class="btn btn-secondary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/download/v2.1.0/SHA256SUMS.txt">SHA256</a>
+              </div>
+            </div>
+            <p class="release-summary">Kernel-mode HTTP.sys ACME challenge engine, pre-flight domain readiness diagnostics, 1-click HTTPS redirects, multi-format export, and webhook alerting.</p>
+            <details class="release-details">
+              <summary>What's included in v2.1.0</summary>
+              <ul>
+                <li>Embedded HTTP.sys listener with dual-path webroot fallback (site folder + <code>C:\inetpub\wwwroot</code>).</li>
+                <li>1-click pre-flight readiness checker (DNS A/AAAA, public IP match, port 80, HTTP.sys loopback probe).</li>
+                <li>1-click IIS <code>web.config</code> HTTPS redirect toggle and multi-format export (PFX, PEM CRT+KEY, CCS).</li>
+                <li>Initial team webhook alerting (Discord, Slack, Telegram) and full Activity Logs crash fixes.</li>
+              </ul>
+            </details>
+          </article>
+
+          <!-- v1.0.0 -->
+          <article class="release-card reveal">
+            <div class="release-top">
+              <div>
+                <div class="release-heading">
+                  <h3>v1.0.0</h3>
+                </div>
+                <p class="release-meta">Released November 16, 2026 &middot; <code>CertFlow.exe</code> (74.4 MB, win-x64)</p>
+              </div>
+              <div class="release-actions">
+                <a class="btn btn-secondary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/download/v1.0.0/CertFlow.exe">Download EXE</a>
+                <a class="btn btn-secondary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/download/v1.0.0/SHA256SUMS.txt">SHA256</a>
+              </div>
+            </div>
+            <p class="release-summary">First production single-file release with IIS auto-discovery, Let's Encrypt HTTP-01 &amp; Cloudflare DNS-01, RFC 8737 ARI, Windows Service, and vector WPF UI.</p>
+            <details class="release-details">
+              <summary>What's included in v1.0.0</summary>
+              <ul>
+                <li>True self-contained single EXE with embedded background engine and Named Pipe IPC (<code>BUILTIN\Administrators</code> ACL).</li>
+                <li>Local IIS site discovery, transactional SNI binding updates, and automated rollback on failure.</li>
+                <li>Let's Encrypt staging/production, Cloudflare DNS-01 wildcard issuance, and DoH propagation verification.</li>
+                <li>Global ACME contact setup, Tutorials &amp; Guides menu, KPI-stripped Activity Logs, and rolling file logger.</li>
+              </ul>
+            </details>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="section section-alt" id="faq" aria-labelledby="faq-title">
+      <div class="container container-narrow">
+        <div class="section-header">
+          <p class="section-eyebrow">FAQ</p>
+          <h2 id="faq-title">Common questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <details name="faq" open>
+            <summary>Do I need to install the .NET runtime or SQLite first?</summary>
+            <div class="faq-answer">
+              <p>No. <code>CertFlow.exe</code> is compiled as a 100% self-contained single-file Windows x64 executable with the .NET 8 runtime and native SQLite engine bundled inside.</p>
+            </div>
+          </details>
+          <details name="faq">
+            <summary>How does the HTTP.sys challenge engine avoid port 80 conflicts?</summary>
+            <div class="faq-answer">
+              <p>CertFlow registers a longest-prefix listener strictly on <code>http://+:80/.well-known/acme-challenge/</code> via Windows HTTP.sys kernel routing. All normal website traffic on port 80 continues flowing to IIS uninterrupted.</p>
+            </div>
+          </details>
+          <details name="faq">
+            <summary>Are Administrator privileges required?</summary>
+            <div class="faq-answer">
+              <p>Yes, for IIS binding updates, Windows Certificate Store (<code>LocalMachine\My</code>) installation, Schannel registry hardening, RDP binding, and Windows Service registration. Named Pipe IPC restricts access to <code>BUILTIN\Administrators</code>.</p>
+            </div>
+          </details>
+          <details name="faq">
+            <summary>Can I run CertFlow without installing the Windows Service?</summary>
+            <div class="faq-answer">
+              <p>Yes. When launched interactively without the service installed, CertFlow seamlessly starts its automation engine in-process. For unattended 24/7 renewals, run <code>.\CertFlow.exe --install-service</code> from an elevated prompt.</p>
+            </div>
+          </details>
+          <details name="faq">
+            <summary>How is CertFlow licensed?</summary>
+            <div class="faq-answer">
+              <p>CertFlow is free and open source under the <a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache License 2.0</a>. You can inspect, audit, modify, and deploy it across commercial or personal infrastructure.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="site-logo footer-logo" href="#top">
+          <img src="assets/certflow-logo.svg" alt="" width="32" height="32">
+          <span class="logo-wordmark">CertFlow</span>
+        </a>
+        <p>Enterprise-grade, autonomous SSL/TLS lifecycle &amp; IIS automation for Windows. Open source under Apache 2.0.</p>
+      </div>
+
+      <nav aria-label="Product links" class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#compare">Comparison</a></li>
+          <li><a href="#quickstart">Quick Start</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Repository links" class="footer-col">
+        <h3>Repository</h3>
+        <ul>
+          <li><a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager" target="_blank" rel="noopener noreferrer">Source Code</a></li>
+          <li><a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases" target="_blank" rel="noopener noreferrer">Releases</a></li>
+          <li><a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/blob/main/FEATURES.md" target="_blank" rel="noopener noreferrer">Feature Inventory</a></li>
+          <li><a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/issues" target="_blank" rel="noopener noreferrer">Issues &amp; Feedback</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Project links" class="footer-col">
+        <h3>Legal &amp; Security</h3>
+        <ul>
+          <li><a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a></li>
+          <li><a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/download/v2.2.0/SHA256SUMS.txt">Latest SHA-256 Checksum</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>&copy; 2026 CertFlow Contributors. Maintained by <a href="https://github.com/Thiyagu-2003" target="_blank" rel="noopener noreferrer">Thiyagu-2003</a>.</p>
+      <p class="footer-mono">Built for Windows 10/11 &amp; Windows Server &middot; .NET 8 LTS</p>
+    </div>
+  </footer>
+</body>
+</html>

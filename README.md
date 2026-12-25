@@ -7,19 +7,22 @@
   ### **Enterprise-Grade, Autonomous SSL/TLS Lifecycle & IIS Automation for Windows**
 
   [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+  [![Release](https://img.shields.io/github/v/release/Thiyagu-2003/SSL-Cert-Manager?color=0284C7&label=Release)](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest)
+  [![Website](https://img.shields.io/badge/Docs-Live%20Website-0EA5E9.svg)](https://thiyagu-2003.github.io/SSL-Cert-Manager/)
   [![.NET 8.0 LTS](https://img.shields.io/badge/.NET-8.0%20LTS-512BD4.svg?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
   [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Server-0078D6.svg?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
   [![Single File Exe](https://img.shields.io/badge/Packaging-True%20Single%20EXE-0284C7.svg)]()
-  [![Unit Tests](https://img.shields.io/badge/Tests-77%20Passing-16A34A.svg)](tests/)
+  [![Unit Tests](https://img.shields.io/badge/Tests-150%20Passing-16A34A.svg)](tests/)
   [![ACME RFC 8555 & 8737](https://img.shields.io/badge/ACME-RFC%208555%20%7C%20RFC%208737%20ARI-0EA5E9.svg)]()
 
   <br/>
 
-  [![Download CertFlow.exe](https://img.shields.io/badge/Download-CertFlow.exe%20Single--File%20Binary-0284C7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/main/dist/CertFlow/CertFlow.exe)
+  [![Download CertFlow.exe](https://img.shields.io/badge/Download-CertFlow.exe%20v2.2.0-0284C7?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/CertFlow.exe)
+  [![Visit Website](https://img.shields.io/badge/Website-Explore%20CertFlow-0F172A?style=for-the-badge&logo=googlechrome&logoColor=22D3EE)](https://thiyagu-2003.github.io/SSL-Cert-Manager/)
 
   <p align="center">
     <b>A self-contained, open-source Windows certificate orchestration engine.</b><br/>
-    Combines a hardware-accelerated desktop interface, a 24/7 background Windows Service, transactional IIS binding deployment with automated rollback, and real-time ACME Renewal Information (ARI) management.
+    Combines a hardware-accelerated desktop interface, a 24/7 background Windows Service, transactional IIS binding deployment with automated rollback, multi-CA failover, Schannel TLS 1.3 hardening, and real-time ACME Renewal Information (ARI) management.
   </p>
 
 </div>
@@ -113,12 +116,13 @@ CertFlow is structured according to **Clean Architecture** and **Domain-Driven D
 ### 📥 Direct Download (Single-File Binary)
 
 > [!TIP]
-> **Click below to download the latest compiled single-file executable:**
-> 
-> ### ⬇️ **[Download CertFlow.exe](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/main/dist/CertFlow/CertFlow.exe)** *(Self-Contained x64 Windows Executable, ~74 MB)*
-> 
-> * **Direct Repository Link**: [`dist/CertFlow/CertFlow.exe`](dist/CertFlow/CertFlow.exe)
-> * **SHA-256 Checksums**: [`dist/CertFlow/SHA256SUMS.txt`](dist/CertFlow/SHA256SUMS.txt)
+> **Download the latest compiled single-file executable from GitHub Releases:**
+>
+> ### ⬇️ **[Download CertFlow.exe (v2.2.0)](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/CertFlow.exe)** *(Self-Contained x64 Windows Executable, ~74.5 MB)*
+>
+> * **All Releases & Changelog**: [GitHub Releases](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases) · [`CHANGELOG.md`](CHANGELOG.md)
+> * **SHA-256 Checksums**: [Latest `SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/SHA256SUMS.txt)
+> * **Feature Inventory**: [`FEATURES.md`](FEATURES.md)
 
 ---
 
@@ -126,8 +130,8 @@ CertFlow is structured according to **Clean Architecture** and **Domain-Driven D
 
 CertFlow is compiled as a self-contained executable with the .NET runtime and native SQLite engine embedded.
 
-1. **Download**: Grab `CertFlow.exe` directly via **[Download CertFlow.exe](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/main/dist/CertFlow/CertFlow.exe)** (or from [`dist/CertFlow/CertFlow.exe`](dist/CertFlow/CertFlow.exe)).
-2. Verify integrity against [`dist/CertFlow/SHA256SUMS.txt`](dist/CertFlow/SHA256SUMS.txt).
+1. **Download**: Grab `CertFlow.exe` directly via **[GitHub Releases](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/CertFlow.exe)**.
+2. Verify integrity against [`SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/latest/download/SHA256SUMS.txt).
 3. **Run**:
    - **Double-click `CertFlow.exe`** to launch the desktop interface.
    - If running without the Windows Service installed, the engine will automatically start in-process (or click **⚡ Start In-Process Engine** on the dashboard).
@@ -177,15 +181,15 @@ Get-Service -Name "CertFlow"
 ### 1. Clone & Build
 ```powershell
 # Clone the repository
-git clone https://github.com/your-org/CertFlow.git
-cd CertFlow
+git clone https://github.com/Thiyagu-2003/SSL-Cert-Manager.git
+cd SSL-Cert-Manager
 
 # Build solution in Debug configuration
 dotnet build
 ```
 
 ### 2. Run Test Suite
-CertFlow includes a comprehensive suite of **50 unit and integration tests** covering domain models, ACME workflows, IIS discovery, SQLite persistence, and Named Pipe IPC:
+CertFlow includes a comprehensive suite of **150 unit and integration tests** covering domain models, ACME workflows, pre-flight diagnostics, IIS discovery, SQLite persistence, and Named Pipe IPC:
 
 ```powershell
 dotnet test
@@ -217,21 +221,25 @@ powershell -ExecutionPolicy Bypass -File "scripts/generate-checksums.ps1"
 ## 📂 Project Organization
 
 ```text
-CertFlow/
+SSL-Cert-Manager/
+├── .github/                            # Issue & PR templates
 ├── src/
 │   ├── CertManager.Core/               # Domain models, enums, IDN normalizer, interfaces
 │   ├── CertManager.Application/        # Use cases, orchestrators, workflows (renewal, discovery)
-│   ├── CertManager.Infrastructure/     # SQLite DB, Named Pipe IPC, Health, Notification dispatcher
-│   ├── CertManager.Acme/               # RFC 8555 ACME client engine, ARI (RFC 8737), HTTP-01/DNS-01
+│   ├── CertManager.Infrastructure/     # SQLite DB, Named Pipe IPC, Schannel, Vault, Notifications
+│   ├── CertManager.Acme/               # RFC 8555 ACME client, ARI (RFC 8737), HTTP.sys/DNS-01
 │   ├── CertManager.Integrations.Iis/   # Microsoft.Web.Administration binding provider & rollback
-│   ├── CertManager.Integrations.Dns/   # Cloudflare API integration, DoH verifier, manual DNS
+│   ├── CertManager.Integrations.Dns/   # Cloudflare, AWS Route 53, Azure DNS, DoH, manual DNS
 │   ├── CertManager.Service/            # Worker background service, scheduler, IPC server
-│   └── CertManager.Desktop/            # WPF desktop UI (MVVM), ClearType typography, assets
+│   └── CertManager.Desktop/            # WPF desktop UI (MVVM), 90-day Gantt, ClearType, assets
 ├── tests/
-│   └── CertManager.UnitTests/          # xUnit test suite (50 passing tests)
-├── dist/                               # Published release binaries and SHA256 checksums
-├── scripts/                            # Icon generation, checksum, and automation scripts
-├── docs/                               # Architectural plans and specifications
+│   └── CertManager.UnitTests/          # xUnit test suite (150 passing tests)
+├── docs/                               # GitHub Pages product site & architectural plans
+├── dist/                               # Compiled release binaries and SHA256 checksums
+├── scripts/                            # Icon generation, checksum, and service scripts
+├── CHANGELOG.md                        # Version history (v1.0.0 – v2.2.0)
+├── FEATURES.md                         # Full feature inventory & competitor matrix
+├── SECURITY.md                         # Security policy & vulnerability reporting
 └── README.md
 ```
 
