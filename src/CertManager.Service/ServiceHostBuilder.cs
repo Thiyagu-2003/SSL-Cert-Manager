@@ -34,15 +34,20 @@ public static class ServiceHostBuilder
         {
             if (_inProcessHost != null) return _inProcessHost;
 
-            var host = BuildHost();
-            await host.StartAsync();
-            _inProcessHost = host;
-            return _inProcessHost;
-        }
-        catch
-        {
-            // If already started or named pipe occupied by external service, return current state
-            return _inProcessHost;
+            IHost? host = null;
+            try
+            {
+                host = BuildHost();
+                await host.StartAsync();
+                _inProcessHost = host;
+                return _inProcessHost;
+            }
+            catch
+            {
+                host?.Dispose();
+                // If already started or named pipe occupied by external service, return current state
+                return _inProcessHost;
+            }
         }
         finally
         {
