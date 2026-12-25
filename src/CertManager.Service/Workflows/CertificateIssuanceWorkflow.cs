@@ -90,9 +90,12 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
         _logger.LogInformation("Starting certificate issuance workflow for {Domain} (Validation: {Method})", 
             request.DomainName, request.ValidationMethod);
 
-        // Track created DNS records for safe cleanup
+        // Track created DNS records and HTTP-01 webroot for safe cleanup
         var dnsRecordsToCleanup = new List<(IDnsProvider Provider, string ZoneId, string RecordId)>();
         var challenges = new List<AcmeChallengeItem>();
+        string? provisionedWebRoot = null;
+        string resolvedAuthorityId = "letsencrypt";
+        string resolvedIssuerName = "Let's Encrypt";
 
         try
         {
@@ -111,7 +114,11 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
             bool isDnsValidation = !isSelfSigned && (string.Equals(request.ValidationMethod, "Dns01", StringComparison.OrdinalIgnoreCase) ||
                                    asciiDomainNames.Any(d => d.StartsWith("*.", StringComparison.Ordinal)));
 
-            string modeStr = isSelfSigned ? "Self-Signed" : (request.IsStaging ? "Let's Encrypt Staging" : "Let's Encrypt Production");
+            string caLabel = string.IsNullOrWhiteSpace(request.CertificateAuthority) ? "LetsEncrypt" : request.CertificateAuthority;
+            string modeStr = isSelfSigned ? "Self-Signed" : (request.IsStaging ? "Let's Encrypt Staging" : caLabel);
+            resolvedAuthorityId = isSelfSigned ? "selfsigned" : caLabel.ToLowerInvariant();
+            resolvedIssuerName = modeStr;
+
             try
             {
                 using var scope = _serviceProvider.CreateScope();
@@ -150,7 +157,7 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
                 using var selfCert = certReq.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
                 pfxBytes = selfCert.Export(X509ContentType.Pfx, pfxPassword);
                 thumbprint = selfCert.Thumbprint;
-                notAfter = selfCert.NotAfter;
+                notAfter = selfCert.NotAfter.ToUniversalTime();
             }
             else
             {
@@ -178,12 +185,14 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
                 }
                 catch (Exception caEx) when (request.EnableCaFallback && !request.IsStaging && !string.IsNullOrWhiteSpace(request.FallbackCertificateAuthority))
                 {
-                    _logger.LogWarning(caEx, "Primary CA ({PrimaryCa}) order failed: {Msg}. Initiating Automatic Multi-CA Fallover to {FallbackCa}...", 
+                    _logger.LogWarning(caEx, "Primary CA ({PrimaryCa}) order failed: {Msg}. Initiating Automatic Multi-CA Fallover to {FallbackCa}...",
                         request.CertificateAuthority, caEx.Message, request.FallbackCertificateAuthority);
 
                     var fallbackUri = WellKnownAcmeDirectories.ResolveDirectoryUri(request.FallbackCertificateAuthority, false);
                     await _acmeClient.InitializeAccountWithDirectoryAsync(request.ContactEmail, fallbackUri, cancellationToken);
                     acmeChallenges = await _acmeClient.CreateOrderAndGetChallengesAsync(asciiDomainNames, valMethod, cancellationToken);
+                    resolvedAuthorityId = request.FallbackCertificateAuthority.ToLowerInvariant();
+                    resolvedIssuerName = request.FallbackCertificateAuthority;
                 }
 
                 // If authorizations are already valid on Let's Encrypt (authz reuse), challenges list is empty
@@ -307,6 +316,7 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
                         }
 
                         // 4b. Register token in embedded server & provision files on disk
+                        provisionedWebRoot = webRoot;
                         foreach (var ch in challenges)
                         {
                             _httpChallengeServer?.RegisterToken(ch.Token, ch.KeyAuthorization);
@@ -336,10 +346,10 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
                 string keyAlgo = string.IsNullOrWhiteSpace(request.KeyAlgorithm) ? "RS256" : request.KeyAlgorithm;
                 pfxBytes = await _acmeClient.FinalizeOrderAndExportPfxAsync(primaryDomain, pfxPassword, asciiDomainNames, keyAlgo, cancellationToken);
 
-                // Extract thumbprint and validity
+                // Extract thumbprint and validity (always store UTC)
                 using var x509 = new X509Certificate2(pfxBytes, pfxPassword);
                 thumbprint = x509.Thumbprint;
-                notAfter = x509.NotAfter;
+                notAfter = x509.NotAfter.ToUniversalTime();
             }
 
             // 7. Install into Windows Certificate Store
@@ -383,22 +393,18 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
                 }
             }
 
-            // 9. Cleanup HTTP-01 files if applicable
-            if (!isSelfSigned && !isDnsValidation)
-            {
-                string? webRoot = request.SiteId > 0 ? _iisAdapter.GetWebsitePhysicalPath(request.SiteId) : null;
-                if (!string.IsNullOrWhiteSpace(webRoot))
-                {
-                    foreach (var ch in challenges)
-                    {
-                        await _challengeResponder.CleanupChallengeAsync(webRoot, ch.Token, cancellationToken);
-                    }
-                }
-            }
-
             // 10. Persist into SQLite
             var valMethodSaved = isSelfSigned ? ValidationMethod.SelfSigned : (isDnsValidation ? ValidationMethod.Dns01 : ValidationMethod.Http01);
-            await PersistCertificateRecordAsync(primaryDomain, thumbprint, notAfter, request.SiteId, valMethodSaved, isSelfSigned, request.IsStaging, cancellationToken);
+            await PersistCertificateRecordAsync(
+                primaryDomain,
+                thumbprint,
+                notAfter,
+                request.SiteId,
+                valMethodSaved,
+                resolvedAuthorityId,
+                resolvedIssuerName,
+                string.IsNullOrWhiteSpace(request.KeyAlgorithm) ? "RS256" : request.KeyAlgorithm,
+                cancellationToken);
 
             _logger.LogInformation("Successfully issued, installed, and configured certificate {Thumbprint}", thumbprint);
 
@@ -411,7 +417,7 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
                     string target = request.SiteId > 0 ? $"IIS Site '{request.SiteName ?? request.SiteId.ToString()}'" : "Windows Certificate Store";
                     await notifier.SendAsync(new NotificationMessage(
                         $"Certificate Issued Successfully ({primaryDomain})",
-                        $"Issued {modeStr} certificate for '{primaryDomain}' (Thumbprint: {thumbprint}, Expires: {notAfter:yyyy-MM-dd}). Installed to {target} on port 443 with SNI.",
+                        $"Issued {resolvedIssuerName} certificate for '{primaryDomain}' (Thumbprint: {thumbprint}, Expires: {notAfter:yyyy-MM-dd}). Installed to {target} on port 443 with SNI.",
                         "Info"), cancellationToken);
                 }
             }
@@ -453,6 +459,22 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
         }
         finally
         {
+            // Clean up HTTP-01 challenge files even if issuance failed or was canceled
+            if (!string.IsNullOrWhiteSpace(provisionedWebRoot))
+            {
+                foreach (var ch in challenges)
+                {
+                    try
+                    {
+                        await _challengeResponder.CleanupChallengeAsync(provisionedWebRoot, ch.Token, CancellationToken.None);
+                    }
+                    catch (Exception cleanupEx)
+                    {
+                        _logger.LogDebug(cleanupEx, "Non-fatal HTTP-01 file cleanup error for token {Token}", ch.Token);
+                    }
+                }
+            }
+
             // Clean up embedded challenge server tokens and shutdown listener
             if (_httpChallengeServer != null)
             {
@@ -489,8 +511,9 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
         DateTime notAfter,
         long siteId,
         ValidationMethod validationMethod,
-        bool isSelfSigned,
-        bool isStaging,
+        string authorityId,
+        string issuerName,
+        string keyAlgorithm,
         CancellationToken cancellationToken)
     {
         try
@@ -505,12 +528,19 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
                 profile = new CertificateProfile
                 {
                     ProfileName = profileName,
-                    AuthorityId = isSelfSigned ? "selfsigned" : "letsencrypt",
+                    AuthorityId = authorityId,
+                    KeyAlgorithm = keyAlgorithm,
                     DefaultValidationMethod = validationMethod,
                     RenewalThresholdPercent = 33,
                     UseAri = true
                 };
                 db.CertificateProfiles.Add(profile);
+            }
+            else
+            {
+                profile.AuthorityId = authorityId;
+                profile.KeyAlgorithm = keyAlgorithm;
+                profile.DefaultValidationMethod = validationMethod;
             }
 
             var domain = await db.Domains.FirstOrDefaultAsync(d => d.DomainName == domainName, cancellationToken);
@@ -525,10 +555,6 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
                 };
                 db.Domains.Add(domain);
             }
-
-            string issuerName = isSelfSigned 
-                ? "Self-Signed" 
-                : (isStaging ? "Let's Encrypt (Staging)" : "Let's Encrypt");
 
             var certRecord = new CertificateRecord
             {
