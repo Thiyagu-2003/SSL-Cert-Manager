@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -57,36 +58,38 @@ public class RenewalHookExecutor : IRenewalHookExecutor
             .Replace("{PfxPath}", resolvedPfx, StringComparison.OrdinalIgnoreCase)
             .Replace("{Expires}", resolvedExpires, StringComparison.OrdinalIgnoreCase);
 
+        string target = config.ScriptOrTarget.Trim();
+
         try
         {
             switch (config.HookType)
             {
                 case RenewalHookType.WindowsServiceRestart:
-                    await ExecuteServiceRestartAsync(config.ScriptOrTarget.Trim(), result, cancellationToken);
+                    await ExecuteServiceRestartAsync(target, config.TimeoutSeconds, result, cancellationToken);
                     break;
 
                 case RenewalHookType.PowerShellScript:
-                    if (config.ScriptOrTarget.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase) && !File.Exists(config.ScriptOrTarget))
+                    if (target.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase) && !File.Exists(target))
                     {
                         result.Success = false;
-                        result.StandardError = $"PowerShell script file '{config.ScriptOrTarget}' not found.";
+                        result.StandardError = $"PowerShell script file '{target}' not found.";
                         return result;
                     }
-                    await ExecuteProcessAsync("powershell.exe", $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{config.ScriptOrTarget}\" {resolvedArgs}", config.TimeoutSeconds, result, cancellationToken);
+                    await ExecuteProcessAsync("powershell.exe", $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{target}\" {resolvedArgs}", config.TimeoutSeconds, result, cancellationToken);
                     break;
 
                 case RenewalHookType.BatchScript:
-                    if ((config.ScriptOrTarget.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) || config.ScriptOrTarget.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)) && !File.Exists(config.ScriptOrTarget))
+                    if ((target.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) || target.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)) && !File.Exists(target))
                     {
                         result.Success = false;
-                        result.StandardError = $"Batch script file '{config.ScriptOrTarget}' not found.";
+                        result.StandardError = $"Batch script file '{target}' not found.";
                         return result;
                     }
-                    await ExecuteProcessAsync("cmd.exe", $"/c \"{config.ScriptOrTarget}\" {resolvedArgs}", config.TimeoutSeconds, result, cancellationToken);
+                    await ExecuteProcessAsync("cmd.exe", $"/c \"{target}\" {resolvedArgs}", config.TimeoutSeconds, result, cancellationToken);
                     break;
 
                 case RenewalHookType.CustomExecutable:
-                    await ExecuteProcessAsync(config.ScriptOrTarget, resolvedArgs, config.TimeoutSeconds, result, cancellationToken);
+                    await ExecuteProcessAsync(target, resolvedArgs, config.TimeoutSeconds, result, cancellationToken);
                     break;
             }
         }
@@ -105,10 +108,10 @@ public class RenewalHookExecutor : IRenewalHookExecutor
     }
 
     private static async Task ExecuteProcessAsync(
-        string fileName, 
-        string arguments, 
-        int timeoutSeconds, 
-        HookExecutionResult result, 
+        string fileName,
+        string arguments,
+        int timeoutSeconds,
+        HookExecutionResult result,
         CancellationToken cancellationToken)
     {
         var psi = new ProcessStartInfo
@@ -122,11 +125,25 @@ public class RenewalHookExecutor : IRenewalHookExecutor
         };
 
         using var process = new Process { StartInfo = psi };
+        var stdoutLock = new object();
+        var stderrLock = new object();
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
 
-        process.OutputDataReceived += (_, e) => { if (e.Data != null) stdout.AppendLine(e.Data); };
-        process.ErrorDataReceived += (_, e) => { if (e.Data != null) stderr.AppendLine(e.Data); };
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data != null)
+            {
+                lock (stdoutLock) stdout.AppendLine(e.Data);
+            }
+        };
+        process.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data != null)
+            {
+                lock (stderrLock) stderr.AppendLine(e.Data);
+            }
+        };
 
         process.Start();
         process.BeginOutputReadLine();
@@ -140,33 +157,56 @@ public class RenewalHookExecutor : IRenewalHookExecutor
             await process.WaitForExitAsync(linkedCts.Token);
             process.WaitForExit();
             result.ExitCode = process.ExitCode;
-            result.Success = (process.ExitCode == 0);
-            result.StandardOutput = stdout.ToString().Trim();
-            result.StandardError = stderr.ToString().Trim();
+            result.Success = process.ExitCode == 0;
+            lock (stdoutLock) result.StandardOutput = stdout.ToString().Trim();
+            lock (stderrLock) result.StandardError = stderr.ToString().Trim();
         }
         catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch { }
             result.Success = false;
-            result.StandardError = "Hook process timed out and was terminated.";
+            result.StandardError = cancellationToken.IsCancellationRequested && !timeoutCts.IsCancellationRequested
+                ? "Hook execution was canceled."
+                : "Hook process timed out and was terminated.";
             result.ExitCode = -1;
         }
     }
 
     private static async Task ExecuteServiceRestartAsync(
-        string serviceName, 
-        HookExecutionResult result, 
+        string serviceName,
+        int timeoutSeconds,
+        HookExecutionResult result,
         CancellationToken cancellationToken)
     {
-        // Sanitize service name against command injection
-        if (string.IsNullOrWhiteSpace(serviceName) || serviceName.IndexOfAny(new[] { '&', '|', ';', '"', '<', '>', '\r', '\n' }) >= 0)
+        // Strict allowlist against command and argument injection
+        if (string.IsNullOrWhiteSpace(serviceName) ||
+            serviceName.Length > 256 ||
+            !System.Text.RegularExpressions.Regex.IsMatch(serviceName, @"^[A-Za-z0-9._\- ]+$"))
         {
             result.Success = false;
             result.StandardError = "Invalid service name for Windows Service restart.";
             return;
         }
 
-        // Safe command line restart via net.exe
-        await ExecuteProcessAsync("cmd.exe", $"/c net stop \"{serviceName}\" & net start \"{serviceName}\"", 30, result, cancellationToken);
+        int perStepTimeout = Math.Max(10, timeoutSeconds / 2);
+
+        // Invoke net.exe directly without cmd.exe shell parsing
+        var stopResult = new HookExecutionResult();
+        await ExecuteProcessAsync("net.exe", $"stop \"{serviceName}\"", perStepTimeout, stopResult, cancellationToken);
+        if (cancellationToken.IsCancellationRequested)
+        {
+            result.Success = false;
+            result.ExitCode = -1;
+            result.StandardError = "Service restart was canceled.";
+            return;
+        }
+
+        var startResult = new HookExecutionResult();
+        await ExecuteProcessAsync("net.exe", $"start \"{serviceName}\"", perStepTimeout, startResult, cancellationToken);
+
+        result.ExitCode = startResult.ExitCode;
+        result.Success = startResult.Success;
+        result.StandardOutput = string.Join(Environment.NewLine, new[] { stopResult.StandardOutput, startResult.StandardOutput }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        result.StandardError = string.Join(Environment.NewLine, new[] { stopResult.StandardError, startResult.StandardError }.Where(s => !string.IsNullOrWhiteSpace(s)));
     }
 }
