@@ -329,7 +329,7 @@ public class DomainReadinessChecker : IDomainReadinessChecker
             result.ChallengeEndpointResponsive = probeResult.Success;
             if (probeResult.Success)
             {
-                result.ChallengeStatusMessage = "Challenge diagnostic probe responded successfully (HTTP 200 OK).";
+                result.ChallengeStatusMessage = $"Challenge diagnostic probe responded successfully (HTTP {probeResult.StatusCode} {probeResult.StatusMessage}).";
             }
             else
             {
