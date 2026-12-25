@@ -109,7 +109,10 @@ public class Worker : BackgroundService
         {
             if (cancellationToken.IsCancellationRequested) break;
 
-            string domain = cert.Subject.Replace("CN=", "").Trim();
+            var cnMatch = System.Text.RegularExpressions.Regex.Match(cert.Subject ?? string.Empty, @"(?:^|,\s*)CN=([^,]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            string domain = cnMatch.Success
+                ? cnMatch.Groups[1].Value.Trim()
+                : (cert.Subject ?? string.Empty).Replace("CN=", "", StringComparison.OrdinalIgnoreCase).Trim();
             if (string.IsNullOrEmpty(domain))
             {
                 domain = cert.Profile?.ProfileName ?? "example.com";
@@ -133,7 +136,14 @@ public class Worker : BackgroundService
                         ? $"Certificate for {cert.Subject} expired on {cert.NotAfter:yyyy-MM-dd HH:mm UTC}. Automated renewal attempt is underway."
                         : $"Certificate for {cert.Subject} expires on {cert.NotAfter:yyyy-MM-dd HH:mm UTC} (in {(cert.NotAfter - now).TotalDays:F1} days). Automated renewal scheduled.";
 
-                    await notifier.SendAsync(new NotificationMessage(alertSubject, alertBody, alertLevel), cancellationToken);
+                    try
+                    {
+                        await notifier.SendAsync(new NotificationMessage(alertSubject, alertBody, alertLevel), cancellationToken);
+                    }
+                    catch (Exception notifyEx)
+                    {
+                        _logger.LogWarning(notifyEx, "Failed to dispatch expiry alert for {Domain}.", domain);
+                    }
                 }
             }
 
@@ -185,6 +195,8 @@ public class Worker : BackgroundService
                     DomainName = domain,
                     ContactEmail = $"admin@{domain.TrimStart('*', '.')}",
                     IsStaging = cert.Issuer.Contains("Staging", StringComparison.OrdinalIgnoreCase),
+                    CertificateAuthority = cert.Profile?.AuthorityId ?? "LetsEncrypt",
+                    KeyAlgorithm = cert.Profile?.KeyAlgorithm ?? "RS256",
                     ValidationMethod = cert.Profile?.DefaultValidationMethod == ValidationMethod.Dns01 ? "Dns01" : "Http01"
                 };
 
@@ -208,21 +220,35 @@ public class Worker : BackgroundService
 
                     await db.SaveChangesAsync(cancellationToken);
 
-                    await notifier.SendAsync(new NotificationMessage(
-                        "Certificate Renewed Successfully",
-                        $"Autonomous renewal completed for {domain}. New Thumbprint: {result.Thumbprint}, Valid until {result.ExpiresAt:yyyy-MM-dd}.",
-                        "Info"
-                    ), cancellationToken);
+                    try
+                    {
+                        await notifier.SendAsync(new NotificationMessage(
+                            "Certificate Renewed Successfully",
+                            $"Autonomous renewal completed for {domain}. New Thumbprint: {result.Thumbprint}, Valid until {result.ExpiresAt:yyyy-MM-dd}.",
+                            "Info"
+                        ), cancellationToken);
+                    }
+                    catch (Exception notifyEx)
+                    {
+                        _logger.LogWarning(notifyEx, "Failed to dispatch renewal success alert for {Domain}.", domain);
+                    }
                 }
                 else
                 {
                     _logger.LogWarning("Autonomous background renewal failed for {Domain}: {Error}", domain, result.ErrorMessage);
 
-                    await notifier.SendAsync(new NotificationMessage(
-                        "Certificate Renewal Failed",
-                        $"Automated renewal attempt failed for {domain}: {result.ErrorMessage}. Will retry on next schedule cycle.",
-                        "Error"
-                    ), cancellationToken);
+                    try
+                    {
+                        await notifier.SendAsync(new NotificationMessage(
+                            "Certificate Renewal Failed",
+                            $"Automated renewal attempt failed for {domain}: {result.ErrorMessage}. Will retry on next schedule cycle.",
+                            "Error"
+                        ), cancellationToken);
+                    }
+                    catch (Exception notifyEx)
+                    {
+                        _logger.LogWarning(notifyEx, "Failed to dispatch renewal failure alert for {Domain}.", domain);
+                    }
                 }
             }
             catch (Exception ex)
