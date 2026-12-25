@@ -63,12 +63,25 @@ public class VaultBackupManager : IVaultBackupManager
             }
 
             // File format: [Salt: 16] [Nonce: 12] [Tag: 16] [Ciphertext: N]
-            using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true);
-            await fs.WriteAsync(salt, cancellationToken);
-            await fs.WriteAsync(nonce, cancellationToken);
-            await fs.WriteAsync(tag, cancellationToken);
-            await fs.WriteAsync(ciphertext, cancellationToken);
-            await fs.FlushAsync(cancellationToken);
+            string tempPath = $"{filePath}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                await using (var fs = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+                {
+                    await fs.WriteAsync(salt, cancellationToken);
+                    await fs.WriteAsync(nonce, cancellationToken);
+                    await fs.WriteAsync(tag, cancellationToken);
+                    await fs.WriteAsync(ciphertext, cancellationToken);
+                    await fs.FlushAsync(cancellationToken);
+                }
+
+                File.Move(tempPath, filePath, overwrite: true);
+            }
+            catch
+            {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                throw;
+            }
 
             return true;
         }
