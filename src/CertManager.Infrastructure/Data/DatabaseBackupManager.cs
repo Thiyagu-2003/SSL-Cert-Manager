@@ -90,6 +90,13 @@ public class DatabaseBackupManager : IDatabaseBackupManager
             throw new InvalidOperationException("Database file path could not be determined from connection string.");
         }
 
+        string resolvedBackup = Path.GetFullPath(backupFilePath);
+        string resolvedCurrent = Path.GetFullPath(currentDbPath);
+        if (string.Equals(resolvedBackup, resolvedCurrent, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Cannot restore database from the active database file itself.");
+        }
+
         _logger.LogInformation("Restoring database from {Backup} to {Current}...", backupFilePath, currentDbPath);
 
         // Close connection and clear SQLite connection pools to release file handles
