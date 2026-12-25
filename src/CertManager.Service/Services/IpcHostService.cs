@@ -94,7 +94,7 @@ public class IpcHostService : BackgroundService
                     var status = new ServiceStatusResponse
                     {
                         IsRunning = true,
-                        Version = "2.0.0",
+                        Version = "2.2.0",
                         UptimeSeconds = (DateTime.UtcNow - _startTimeUtc).TotalSeconds,
                         TotalCertificates = totalCerts,
                         ExpiringSoonCount = expiringSoon,
@@ -147,16 +147,25 @@ public class IpcHostService : BackgroundService
                                 existing.State = d.State;
                                 existing.LastDiscoveredAt = DateTime.UtcNow;
 
+                                // Preserve existing CertificateId links across binding refreshes
+                                var existingCertLinks = existing.Bindings
+                                    .Where(b => b.CertificateId.HasValue)
+                                    .GroupBy(b => $"{b.Protocol}|{b.Hostname}|{b.Port}", StringComparer.OrdinalIgnoreCase)
+                                    .ToDictionary(g => g.Key, g => g.First().CertificateId, StringComparer.OrdinalIgnoreCase);
+
                                 existing.Bindings.Clear();
                                 foreach (var b in d.Bindings)
                                 {
+                                    string key = $"{b.Protocol}|{b.Hostname}|{b.Port}";
+                                    existingCertLinks.TryGetValue(key, out Guid? preservedCertId);
                                     existing.Bindings.Add(new IisBinding
                                     {
                                         Protocol = b.Protocol,
                                         Hostname = b.Hostname,
                                         Port = b.Port,
                                         IpAddress = b.IpAddress,
-                                        SslFlagsSni = b.SslFlagsSni
+                                        SslFlagsSni = b.SslFlagsSni,
+                                        CertificateId = preservedCertId
                                     });
                                 }
                             }
