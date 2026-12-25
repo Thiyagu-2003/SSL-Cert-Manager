@@ -29,7 +29,7 @@ public sealed class HttpChallengeServer : IHttpChallengeServer
 {
     private readonly ILogger<HttpChallengeServer> _logger;
     private readonly ConcurrentDictionary<string, string> _tokens = new(StringComparer.OrdinalIgnoreCase);
-    private HttpListener? _listener;
+    private volatile HttpListener? _listener;
     private CancellationTokenSource? _cts;
     private Task? _listenerLoopTask;
     private readonly object _syncLock = new();
@@ -99,7 +99,7 @@ public sealed class HttpChallengeServer : IHttpChallengeServer
             try
             {
                 var context = await _listener.GetContextAsync();
-                _ = Task.Run(() => HandleRequest(context), cancellationToken);
+                _ = Task.Run(() => HandleRequest(context));
             }
             catch (HttpListenerException) when (cancellationToken.IsCancellationRequested || !(_listener?.IsListening ?? false))
             {
