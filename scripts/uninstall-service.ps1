@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Safely uninstalls the CertFlow Windows Background Service.
 .DESCRIPTION
@@ -9,7 +9,7 @@
 
 [CmdletBinding()]
 param(
-    [string]$ServiceName = "CertFlowService"
+    [string]$ServiceName = "CertFlow"
 )
 
 # Ensure script is running elevated
