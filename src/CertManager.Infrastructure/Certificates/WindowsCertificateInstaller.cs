@@ -145,26 +145,33 @@ public class WindowsCertificateInstaller : ICertificateInstaller
 
             var toRemove = new System.Collections.Generic.List<X509Certificate2>();
             string normalizedSubject = subjectName.Trim().ToLowerInvariant();
+            var cnPattern = new System.Text.RegularExpressions.Regex(@"(?:^|,\s*)CN=([^,]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
             foreach (var cert in store.Certificates)
             {
                 if (!string.IsNullOrWhiteSpace(keepThumbprint) &&
                     string.Equals(cert.Thumbprint, keepThumbprint, StringComparison.OrdinalIgnoreCase))
                 {
+                    cert.Dispose();
                     continue;
                 }
 
-                string certSubject = cert.Subject.ToLowerInvariant();
-                string certName = cert.GetNameInfo(X509NameType.SimpleName, false)?.ToLowerInvariant() ?? string.Empty;
-                string certDns = cert.GetNameInfo(X509NameType.DnsName, false)?.ToLowerInvariant() ?? string.Empty;
+                var cnMatch = cnPattern.Match(cert.Subject);
+                string certCn = cnMatch.Success ? cnMatch.Groups[1].Value.Trim() : string.Empty;
+                string certName = cert.GetNameInfo(X509NameType.SimpleName, false) ?? string.Empty;
+                string certDns = cert.GetNameInfo(X509NameType.DnsName, false) ?? string.Empty;
 
-                bool isMatch = certSubject.Contains($"cn={normalizedSubject}") ||
+                bool isMatch = string.Equals(certCn, normalizedSubject, StringComparison.OrdinalIgnoreCase) ||
                                string.Equals(certName, normalizedSubject, StringComparison.OrdinalIgnoreCase) ||
                                string.Equals(certDns, normalizedSubject, StringComparison.OrdinalIgnoreCase);
 
                 if (isMatch)
                 {
                     toRemove.Add(cert);
+                }
+                else
+                {
+                    cert.Dispose();
                 }
             }
 
