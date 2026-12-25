@@ -54,7 +54,11 @@ public static class IpcMessageFraming
         }
 
         byte[] payload = new byte[payloadLength];
-        await ReadExactBytesAsync(stream, payload, cancellationToken);
+        int payloadRead = await ReadExactBytesAsync(stream, payload, cancellationToken);
+        if (payloadRead == 0)
+        {
+            throw new EndOfStreamException($"Stream closed prematurely after header; expected {payloadLength} payload bytes.");
+        }
 
         return JsonSerializer.Deserialize<T>(payload, JsonOptions);
     }
