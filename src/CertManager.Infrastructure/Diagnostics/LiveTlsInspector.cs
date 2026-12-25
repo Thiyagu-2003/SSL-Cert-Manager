@@ -33,11 +33,41 @@ public class LiveTlsInspector : ILiveTlsInspector
         if (slashIdx >= 0)
             cleanDomain = cleanDomain.Substring(0, slashIdx);
 
-        int colonIdx = cleanDomain.LastIndexOf(':');
-        if (colonIdx > 0 && int.TryParse(cleanDomain.Substring(colonIdx + 1), out int parsedPort))
+        if (cleanDomain.StartsWith('['))
         {
-            port = parsedPort;
-            cleanDomain = cleanDomain.Substring(0, colonIdx);
+            int bracketClose = cleanDomain.IndexOf(']');
+            if (bracketClose > 0)
+            {
+                string afterBracket = cleanDomain[(bracketClose + 1)..];
+                if (afterBracket.StartsWith(':') && int.TryParse(afterBracket[1..], out int parsedV6Port))
+                {
+                    port = parsedV6Port;
+                }
+                cleanDomain = cleanDomain[1..bracketClose];
+            }
+        }
+        else
+        {
+            int colonIdx = cleanDomain.LastIndexOf(':');
+            // Only treat ':' as port separator if there is a single colon (not an unbracketed IPv6 literal)
+            if (colonIdx > 0 && cleanDomain.IndexOf(':') == colonIdx && int.TryParse(cleanDomain[(colonIdx + 1)..], out int parsedPort))
+            {
+                port = parsedPort;
+                cleanDomain = cleanDomain[..colonIdx];
+            }
+        }
+
+        if (port < 1 || port > 65535)
+        {
+            return new LiveTlsInspectionResult
+            {
+                Domain = cleanDomain,
+                Port = port,
+                HandshakeSuccess = false,
+                OverallGrade = "F",
+                GradeExplanation = $"Invalid port number ({port}). Must be between 1 and 65535.",
+                Findings = new List<string> { $"Port {port} is outside the valid TCP range (1-65535)." }
+            };
         }
 
         var result = new LiveTlsInspectionResult
@@ -45,6 +75,8 @@ public class LiveTlsInspector : ILiveTlsInspector
             Domain = cleanDomain,
             Port = port
         };
+
+        bool isChainTrusted = false;
 
         try
         {
@@ -96,10 +128,10 @@ public class LiveTlsInspector : ILiveTlsInspector
                 // Build Chain
                 using var chain = new X509Chain();
                 chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-                bool isChainValid = chain.Build(cert);
+                isChainTrusted = chain.Build(cert);
                 result.ChainElementsCount = chain.ChainElements.Count;
 
-                if (!isChainValid)
+                if (!isChainTrusted)
                 {
                     var errors = new List<string>();
                     foreach (var status in chain.ChainStatus)
@@ -117,7 +149,8 @@ public class LiveTlsInspector : ILiveTlsInspector
             // Probe for HSTS header
             try
             {
-                string request = $"HEAD / HTTP/1.1\r\nHost: {result.Domain}\r\nUser-Agent: CertFlow-HealthCheck/2.1\r\nConnection: close\r\n\r\n";
+                string hostHeader = result.Domain.Contains(':') ? $"[{result.Domain}]" : result.Domain;
+                string request = $"HEAD / HTTP/1.1\r\nHost: {hostHeader}\r\nUser-Agent: CertFlow-HealthCheck/2.2\r\nConnection: close\r\n\r\n";
                 byte[] requestBytes = Encoding.ASCII.GetBytes(request);
                 await sslStream.WriteAsync(requestBytes, linkedCts.Token);
                 await sslStream.FlushAsync(linkedCts.Token);
@@ -140,7 +173,7 @@ public class LiveTlsInspector : ILiveTlsInspector
                 // Non-fatal if HEAD probe fails
             }
 
-            CalculateGrade(result);
+            CalculateGrade(result, isChainTrusted);
         }
         catch (Exception ex)
         {
@@ -153,7 +186,7 @@ public class LiveTlsInspector : ILiveTlsInspector
         return result;
     }
 
-    private static void CalculateGrade(LiveTlsInspectionResult res)
+    private static void CalculateGrade(LiveTlsInspectionResult res, bool isChainTrusted)
     {
         res.Findings.Clear();
 
@@ -180,11 +213,27 @@ public class LiveTlsInspector : ILiveTlsInspector
             return;
         }
 
+        if (res.ValidFrom.HasValue && DateTime.UtcNow < res.ValidFrom.Value)
+        {
+            res.OverallGrade = "F";
+            res.GradeExplanation = "Certificate Not Yet Valid";
+            res.Findings.Add($"CRITICAL: Certificate is not valid until {res.ValidFrom.Value:yyyy-MM-dd HH:mm} UTC.");
+            return;
+        }
+
         if (res.IsSelfSigned)
         {
             res.OverallGrade = "C";
             res.GradeExplanation = "Self-Signed Certificate (Untrusted Publicly)";
             res.Findings.Add("Untrusted: Certificate is self-signed.");
+            return;
+        }
+
+        if (!isChainTrusted)
+        {
+            res.OverallGrade = "C";
+            res.GradeExplanation = "Untrusted or Incomplete Certificate Chain";
+            res.Findings.Add($"Chain verification failed: {res.ChainStatus}");
             return;
         }
 
