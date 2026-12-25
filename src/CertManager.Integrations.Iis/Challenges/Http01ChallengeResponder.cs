@@ -51,7 +51,7 @@ public class Http01ChallengeResponder : IHttp01ChallengeResponder
             throw new ArgumentException("Web root directory path cannot be null or empty.", nameof(webRootPath));
         }
 
-        if (string.IsNullOrWhiteSpace(token) || token.Contains("..") || token.Contains('/') || token.Contains('\\'))
+        if (!IsValidToken(token))
         {
             throw new ArgumentException("Invalid ACME challenge token.", nameof(token));
         }
@@ -64,7 +64,10 @@ public class Http01ChallengeResponder : IHttp01ChallengeResponder
         try
         {
             if (Directory.Exists(DefaultIisWebRoot) &&
-                !string.Equals(Path.GetFullPath(webRootPath).TrimEnd('\\'), Path.GetFullPath(DefaultIisWebRoot).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                !string.Equals(
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(webRootPath)),
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(DefaultIisWebRoot)),
+                    StringComparison.OrdinalIgnoreCase))
             {
                 await ProvisionToDirectoryAsync(DefaultIisWebRoot, token, keyAuth, cancellationToken);
             }
@@ -72,6 +75,13 @@ public class Http01ChallengeResponder : IHttp01ChallengeResponder
         catch { /* Non-fatal fallback */ }
 
         return primaryTokenPath;
+    }
+
+    private static bool IsValidToken(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return false;
+        if (token.Contains("..") || token.Contains('/') || token.Contains('\\') || token.Contains(':')) return false;
+        return token.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
     }
 
     private static async Task<string> ProvisionToDirectoryAsync(string dir, string token, string keyAuth, CancellationToken cancellationToken)
@@ -96,7 +106,7 @@ public class Http01ChallengeResponder : IHttp01ChallengeResponder
         string token,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(token) || token.Contains("..") || token.Contains('/') || token.Contains('\\'))
+        if (!IsValidToken(token))
         {
             return;
         }
@@ -112,7 +122,10 @@ public class Http01ChallengeResponder : IHttp01ChallengeResponder
         {
             if (Directory.Exists(DefaultIisWebRoot) &&
                 (string.IsNullOrWhiteSpace(webRootPath) ||
-                 !string.Equals(Path.GetFullPath(webRootPath).TrimEnd('\\'), Path.GetFullPath(DefaultIisWebRoot).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)))
+                 !string.Equals(
+                     Path.TrimEndingDirectorySeparator(Path.GetFullPath(webRootPath)),
+                     Path.TrimEndingDirectorySeparator(Path.GetFullPath(DefaultIisWebRoot)),
+                     StringComparison.OrdinalIgnoreCase)))
             {
                 CleanupDirectory(DefaultIisWebRoot, token);
             }
