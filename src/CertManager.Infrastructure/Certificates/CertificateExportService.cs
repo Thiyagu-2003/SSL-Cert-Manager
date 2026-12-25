@@ -122,13 +122,33 @@ public class CertificateExportService : ICertificateExportService
                     if (!string.IsNullOrEmpty(keyPem))
                     {
                         File.WriteAllText(keyPemPath, keyPem, Encoding.UTF8);
-                        // Full chain with key
-                        File.WriteAllText(fullchainPemPath, certPem + "\n" + keyPem, Encoding.UTF8);
                     }
-                    else
+
+                    // Write public certificate chain (leaf + intermediates, never the private key) to fullchain.pem
+                    var chainBuilder = new StringBuilder();
+                    chainBuilder.AppendLine(certPem.TrimEnd());
+                    try
                     {
-                        File.WriteAllText(fullchainPemPath, certPem, Encoding.UTF8);
+                        using var chain = new X509Chain();
+                        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+                        chain.Build(cert);
+                        for (int i = 1; i < chain.ChainElements.Count; i++)
+                        {
+                            // Include intermediates (exclude self-signed root if last element)
+                            var elemCert = chain.ChainElements[i].Certificate;
+                            bool isSelfSignedRoot = i == chain.ChainElements.Count - 1 &&
+                                string.Equals(elemCert.Subject, elemCert.Issuer, StringComparison.OrdinalIgnoreCase);
+                            if (!isSelfSignedRoot)
+                            {
+                                chainBuilder.AppendLine(elemCert.ExportCertificatePem().TrimEnd());
+                            }
+                        }
                     }
+                    catch
+                    {
+                        // Leaf certificate already appended
+                    }
+                    File.WriteAllText(fullchainPemPath, chainBuilder.ToString(), Encoding.UTF8);
 
                     _logger.LogInformation("Exported PEM bundle (CRT + KEY) to: {Path}", targetDir);
                     return Task.FromResult(new CertificateExportResult(true, targetDir, null));
