@@ -371,7 +371,7 @@ public class ServiceIpcClient
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            if (cancellationToken == default) cts.CancelAfter(TimeSpan.FromSeconds(15));
+            if (cancellationToken == default) cts.CancelAfter(TimeSpan.FromSeconds(22));
 
             var request = new IpcRequest
             {
