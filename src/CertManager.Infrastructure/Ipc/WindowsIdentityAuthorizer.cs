@@ -9,9 +9,14 @@ public static class WindowsIdentityAuthorizer
 {
     public static UserRole ResolveRole(WindowsIdentity? identity)
     {
-        if (identity == null || !OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows())
         {
             return UserRole.Administrator; // Local developer / non-windows fallback
+        }
+
+        if (identity == null)
+        {
+            return UserRole.Anonymous; // Fail closed on Windows when caller identity cannot be determined
         }
 
         try
