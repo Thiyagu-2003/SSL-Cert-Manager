@@ -36,10 +36,29 @@ public class HttpsHealthChecker : IHttpsHealthChecker
             return new HealthCheckResult(false, "Hostname cannot be null or empty.");
         }
 
+        if (port < 1 || port > 65535)
+        {
+            return new HealthCheckResult(false, $"Invalid port number ({port}). Must be between 1 and 65535.");
+        }
+
         string cleanHost = hostname.Trim();
+        if (cleanHost.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            cleanHost = cleanHost[8..];
+        else if (cleanHost.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            cleanHost = cleanHost[7..];
+
+        int slashIdx = cleanHost.IndexOf('/');
+        if (slashIdx >= 0)
+            cleanHost = cleanHost[..slashIdx];
+
         if (cleanHost.StartsWith("*.", StringComparison.Ordinal))
         {
             cleanHost = cleanHost[2..];
+        }
+
+        if (cleanHost.Contains(':') && !cleanHost.StartsWith('['))
+        {
+            cleanHost = $"[{cleanHost}]";
         }
 
         string url = $"https://{cleanHost}:{port}/";
