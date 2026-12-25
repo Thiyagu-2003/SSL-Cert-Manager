@@ -8,7 +8,7 @@ namespace CertManager.Infrastructure.Notifications;
 public static class NotificationSettingsManager
 {
     private static readonly object LockObj = new();
-    private static NotificationSettings? _cachedSettings;
+    private static volatile NotificationSettings? _cachedSettings;
 
     public static string GetSettingsFilePath()
     {
@@ -91,7 +91,9 @@ public static class NotificationSettingsManager
                 {
                     WriteIndented = true
                 });
-                File.WriteAllText(path, json);
+                string tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, path, overwrite: true);
             }
             catch
             {
