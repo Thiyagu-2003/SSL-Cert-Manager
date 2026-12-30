@@ -20,7 +20,8 @@ public class UserSettingsService
     public static UserSettingsService Instance => _instance.Value;
 
     private readonly string _settingsFilePath;
-    private UserSettings _settings;
+    private readonly object _saveLock = new();
+    private volatile UserSettings _settings;
 
     public UserSettingsService()
     {
@@ -55,14 +56,19 @@ public class UserSettingsService
 
         try
         {
-            _settings = settings;
-            string? dir = Path.GetDirectoryName(_settingsFilePath);
-            if (!string.IsNullOrEmpty(dir))
+            lock (_saveLock)
             {
-                Directory.CreateDirectory(dir);
+                _settings = settings;
+                string? dir = Path.GetDirectoryName(_settingsFilePath);
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+                string json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+                string tempPath = $"{_settingsFilePath}.{Guid.NewGuid():N}.tmp";
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, _settingsFilePath, overwrite: true);
             }
-            string json = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(_settingsFilePath, json);
         }
         catch
         {
