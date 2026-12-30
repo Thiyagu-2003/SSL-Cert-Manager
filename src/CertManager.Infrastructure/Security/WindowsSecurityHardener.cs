@@ -7,6 +7,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using CertManager.Core.Models;
 using Microsoft.Win32;
 
@@ -28,6 +29,17 @@ public class WindowsSecurityHardener : IWindowsSecurityHardener
 
     private static readonly string[] InsecureCiphers = { "RC4 128/128", "RC4 64/64", "RC4 56/56", "RC4 40/40", "DES 56/56", "Triple DES 168", "NULL" };
     private static readonly string[] SecureCiphers = { "AES 128/128", "AES 256/256" };
+
+    private readonly Func<long, string?>? _sitePhysicalPathResolver;
+
+    public WindowsSecurityHardener() : this(null)
+    {
+    }
+
+    public WindowsSecurityHardener(Func<long, string?>? sitePhysicalPathResolver)
+    {
+        _sitePhysicalPathResolver = sitePhysicalPathResolver;
+    }
 
     public Task<SchannelAuditReport> AuditSecurityAsync(CancellationToken cancellationToken = default)
     {
@@ -315,7 +327,121 @@ public class WindowsSecurityHardener : IWindowsSecurityHardener
 
     public Task<bool> EnableIisHstsAsync(long siteId, int maxAgeDays = 365, bool includeSubDomains = true, bool preload = true, CancellationToken cancellationToken = default)
     {
-        // Can be executed via web.config customHeaders or native IIS 10.0+
-        return Task.FromResult(true);
+        if (siteId <= 0 || maxAgeDays < 0 || _sitePhysicalPathResolver == null)
+        {
+            return Task.FromResult(false);
+        }
+
+        string? webRoot = _sitePhysicalPathResolver(siteId);
+        if (string.IsNullOrWhiteSpace(webRoot))
+        {
+            return Task.FromResult(false);
+        }
+
+        return Task.FromResult(ApplyHstsToWebConfig(webRoot, maxAgeDays, includeSubDomains, preload));
+    }
+
+    /// <summary>
+    /// Adds or updates the HTTP Strict-Transport-Security custom header in an IIS site's web.config.
+    /// Existing malformed web.config files are preserved untouched and cause this method to return false.
+    /// </summary>
+    public static bool ApplyHstsToWebConfig(string webRoot, int maxAgeDays = 365, bool includeSubDomains = true, bool preload = true)
+    {
+        if (string.IsNullOrWhiteSpace(webRoot) || maxAgeDays < 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (!Directory.Exists(webRoot))
+            {
+                Directory.CreateDirectory(webRoot);
+            }
+
+            string webConfigPath = Path.Combine(webRoot, "web.config");
+            XDocument doc;
+            if (File.Exists(webConfigPath))
+            {
+                try
+                {
+                    doc = XDocument.Load(webConfigPath);
+                }
+                catch
+                {
+                    // Do not overwrite an existing malformed web.config
+                    return false;
+                }
+            }
+            else
+            {
+                doc = new XDocument(new XElement("configuration", new XElement("system.webServer")));
+            }
+
+            var configuration = doc.Element("configuration");
+            if (configuration == null)
+            {
+                configuration = new XElement("configuration");
+                doc.Add(configuration);
+            }
+
+            var webServer = configuration.Element("system.webServer");
+            if (webServer == null)
+            {
+                webServer = new XElement("system.webServer");
+                configuration.Add(webServer);
+            }
+
+            var httpProtocol = webServer.Element("httpProtocol");
+            if (httpProtocol == null)
+            {
+                httpProtocol = new XElement("httpProtocol");
+                webServer.Add(httpProtocol);
+            }
+
+            var customHeaders = httpProtocol.Element("customHeaders");
+            if (customHeaders == null)
+            {
+                customHeaders = new XElement("customHeaders");
+                httpProtocol.Add(customHeaders);
+            }
+
+            long maxAgeSeconds = (long)maxAgeDays * 86400L;
+            string headerValue = $"max-age={maxAgeSeconds}";
+            if (includeSubDomains)
+            {
+                headerValue += "; includeSubDomains";
+            }
+            if (preload)
+            {
+                headerValue += "; preload";
+            }
+
+            var existingEntries = customHeaders.Elements("add")
+                .Where(e => string.Equals((string?)e.Attribute("name"), "Strict-Transport-Security", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (existingEntries.Count > 0)
+            {
+                existingEntries[0].SetAttributeValue("value", headerValue);
+                for (int i = 1; i < existingEntries.Count; i++)
+                {
+                    existingEntries[i].Remove();
+                }
+            }
+            else
+            {
+                customHeaders.Add(new XElement("add",
+                    new XAttribute("name", "Strict-Transport-Security"),
+                    new XAttribute("value", headerValue)));
+            }
+
+            doc.Save(webConfigPath);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }
