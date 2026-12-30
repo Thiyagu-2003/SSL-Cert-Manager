@@ -203,6 +203,7 @@ public class IpcHostService : BackgroundService
                 {
                     var certs = await db.Certificates
                         .AsNoTracking()
+                        .Include(c => c.Profile)
                         .ToListAsync();
                     return IpcResponse.Ok(request.RequestId, JsonSerializer.Serialize(certs, JsonOptions));
                 }
