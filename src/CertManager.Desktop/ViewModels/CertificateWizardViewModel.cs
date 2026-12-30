@@ -528,7 +528,7 @@ public class CertificateWizardViewModel : ViewModelBase
                 SiteName = SiteName,
                 DomainName = DomainName.Trim(),
                 ContactEmail = ContactEmail.Trim(),
-                IsStaging = IsStaging,
+                IsStaging = IsStaging && mappedCa == "LetsEncrypt",
                 CertificateAuthority = mappedCa,
                 CustomCaDirectoryUrl = CustomCaDirectoryUrl?.Trim(),
                 EnableCaFallback = EnableCaFallback,
