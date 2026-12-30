@@ -3,6 +3,8 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using CertManager.Core.Common;
@@ -18,10 +20,13 @@ namespace CertManager.Desktop.ViewModels;
 
 public class CertificateItemViewModel : ViewModelBase
 {
+    private static readonly Regex CommonNameRegex = new(@"(?:^|,\s*)CN=([^,]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     public CertificateItemViewModel(CertificateRecord cert)
     {
         Record = cert;
-        Subject = cert.Subject.Replace("CN=", "").Trim();
+        var cnMatch = CommonNameRegex.Match(cert.Subject ?? string.Empty);
+        Subject = cnMatch.Success ? cnMatch.Groups[1].Value.Trim() : (cert.Subject ?? string.Empty).Trim();
         Issuer = cert.Issuer;
         Thumbprint = cert.Thumbprint;
         NotBefore = cert.NotBefore.ToString("yyyy-MM-dd");
@@ -255,15 +260,32 @@ public class CertificatesViewModel : ViewModelBase
 
             bool isWildcard = item.Subject.StartsWith("*.", StringComparison.Ordinal);
             string cleanDomain = item.Subject.TrimStart('*', '.');
-            string contactEmail = string.IsNullOrWhiteSpace(cleanDomain) ? "admin@example.com" : $"admin@{cleanDomain}";
+            string configuredEmail = UserSettingsService.Instance.Settings.GlobalContactEmail;
+            string contactEmail = !string.IsNullOrWhiteSpace(configuredEmail)
+                ? configuredEmail.Trim()
+                : (string.IsNullOrWhiteSpace(cleanDomain) ? "admin@example.com" : $"admin@{cleanDomain}");
+
+            string authorityId = item.Record.Profile?.AuthorityId ?? "letsencrypt";
+            string mappedCa = authorityId.ToLowerInvariant() switch
+            {
+                "zerossl" => "ZeroSSL",
+                "googletrustservices" => "GoogleTrustServices",
+                "buypass" => "BuyPass",
+                "selfsigned" => "SelfSigned",
+                "custom" => "Custom",
+                _ => "LetsEncrypt"
+            };
+            bool isSelfSigned = mappedCa == "SelfSigned" || item.Issuer.Contains("Self-Signed", StringComparison.OrdinalIgnoreCase);
 
             var request = new CertificateRequestModel
             {
-                SiteId = 1,
+                SiteId = 0,
                 DomainName = item.Subject,
                 ContactEmail = contactEmail,
-                IsStaging = item.Issuer.Contains("Staging", StringComparison.OrdinalIgnoreCase),
-                ValidationMethod = isWildcard ? "Dns01" : "Http01"
+                CertificateAuthority = isSelfSigned ? "SelfSigned" : mappedCa,
+                KeyAlgorithm = item.Record.Profile?.KeyAlgorithm ?? "RS256",
+                IsStaging = !isSelfSigned && mappedCa == "LetsEncrypt" && item.Issuer.Contains("Staging", StringComparison.OrdinalIgnoreCase),
+                ValidationMethod = isSelfSigned ? "SelfSigned" : (isWildcard ? "Dns01" : "Http01")
             };
 
             var result = await _ipcClient.RequestCertificateAsync(request);
@@ -396,17 +418,48 @@ public class CertificatesViewModel : ViewModelBase
             string backupPath = Path.Combine(backupDir, $"CertFlow_Vault_Backup_{DateTime.UtcNow:yyyyMMdd_HHmmss}.vault");
 
             var manager = new CertManager.Infrastructure.Vault.VaultBackupManager();
+            var exportedCerts = Certificates.Select(c => new
+            {
+                c.Record.CertificateId,
+                c.Subject,
+                c.Issuer,
+                c.Thumbprint,
+                c.Record.NotBefore,
+                c.Record.NotAfter,
+                Status = c.Record.Status.ToString(),
+                Profile = c.Record.Profile == null ? null : new
+                {
+                    c.Record.Profile.ProfileId,
+                    c.Record.Profile.ProfileName,
+                    c.Record.Profile.AuthorityId,
+                    c.Record.Profile.KeyAlgorithm,
+                    ValidationMethod = c.Record.Profile.DefaultValidationMethod.ToString(),
+                    c.Record.Profile.RenewalThresholdPercent,
+                    c.Record.Profile.UseAri
+                }
+            }).ToList();
+
+            var notificationSettings = CertManager.Infrastructure.Notifications.NotificationSettingsManager.LoadSettings();
+
             string payload = System.Text.Json.JsonSerializer.Serialize(new
             {
-                CertificatesCount = TotalCertificates,
+                SchemaVersion = 2,
+                CertificatesCount = exportedCerts.Count,
                 ExportedAtUtc = DateTime.UtcNow,
-                Machine = Environment.MachineName
-            });
+                Machine = Environment.MachineName,
+                Certificates = exportedCerts,
+                NotificationSettings = notificationSettings
+            }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
 
-            bool success = await manager.ExportVaultToFileAsync(backupPath, "CertFlow-Master-Passphrase-2026", payload);
+            string recoveryPassphrase = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18))
+                .Replace('+', '-')
+                .Replace('/', '_')
+                .TrimEnd('=');
+
+            bool success = await manager.ExportVaultToFileAsync(backupPath, recoveryPassphrase, payload);
             if (success)
             {
-                StatusMessage = $"Encrypted vault backup created at: {backupPath}";
+                StatusMessage = $"Encrypted vault backup created at: {backupPath} | Recovery Passphrase: {recoveryPassphrase} (save this safely — required to restore)";
                 try
                 {
                     Process.Start(new ProcessStartInfo
