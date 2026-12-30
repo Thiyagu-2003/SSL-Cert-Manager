@@ -94,7 +94,7 @@ public class IpcHostService : BackgroundService
                     var status = new ServiceStatusResponse
                     {
                         IsRunning = true,
-                        Version = "2.2.0",
+                        Version = "2.2.1",
                         UptimeSeconds = (DateTime.UtcNow - _startTimeUtc).TotalSeconds,
                         TotalCertificates = totalCerts,
                         ExpiringSoonCount = expiringSoon,

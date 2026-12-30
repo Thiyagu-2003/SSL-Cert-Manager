@@ -4,6 +4,25 @@ All notable changes to **CertFlow** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1] - 2026-12-30
+
+### Security
+- Replaced hardcoded vault backup passphrase and stub payload with a CSPRNG recovery passphrase and full certificate, profile, and notification serialization.
+- Removed `CreateNewInstance` right from the `AuthenticatedUsers` Named Pipe ACL and failed closed to `Anonymous` when `WindowsIdentity` is unavailable.
+- Kept private keys out of `fullchain.pem` exports, sanitized SMTP headers, redacted Telegram bot tokens in error logs, and neutralized CSV formula injection in exported Activity Logs.
+- Neutralized untranslatable/malformed XML overwrites in `web.config` for both URL Rewrite redirects and HSTS headers.
+
+### Fixed
+- **SQLite Certificate Persistence**: Fixed untranslatable `string.Equals(..., OrdinalIgnoreCase)` inside EF Core LINQ query in `CertificateIssuanceWorkflow` so issued certificates persist whenever `siteId > 0`, link to HTTPS bindings only, store UTC `NotAfter`, and persist all SAN `CertificateDomain` records.
+- **Self-Signed Key Algorithms & Renewal**: Honored `ES256`, `ES384`, `RS4096`, and `RS256` in self-signed issuance, forwarded `KeyAlgorithm` and `AuthorityId` on renewal, and prevented `IsStaging` from overriding non-Let's Encrypt CAs.
+- **IIS HSTS & IPv6 Support**: Implemented real `web.config` HSTS header writer (`ApplyHstsToWebConfig`), added IPv6 binding parsing, normalized URL/port validation in `LiveTlsInspector` and `HttpsHealthChecker`, and preserved `CertificateId` links during binding refreshes.
+- **Desktop Stability & Atomic Writes**: Fixed `DashboardViewModel` `IsBusy` auto-start deadlock, added concurrency guard in `WebsitesViewModel.VerifySiteTlsAsync`, included `Profile` in IPC `GetCertificates`, stopped trimming SMTP passwords, fixed toast dispatcher shutdown safety, and made settings writes atomic.
+- **Scripts & Reliability**: Aligned `install-service.ps1`/`uninstall-service.ps1` with single-file `CertFlow.exe`, checked `sc.exe` exit codes, fixed `HTTP.sys` shutdown cancellation, and synchronized hook output capture.
+
+### Added
+- **End-to-End Integration Tests**: Added `FullSslFlowIntegrationTests` and `AuditRegressionTests` covering self-signed/ACME HTTP-01/DNS-01/multi-CA failover workflows, `web.config` HSTS/rewrite coexistence, live local TLS 1.2/1.3 `SslStream` inspection, renewal hooks, and encrypted vault round-trips (**183 passing tests**).
+- **Rebuilt Release Binary**: Fresh self-contained `win-x64` single-file `CertFlow.exe` (74.6 MB) with updated SHA-256 checksum.
+
 ## [2.2.0] - 2026-11-18
 
 ### Added

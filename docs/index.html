@@ -74,8 +74,8 @@
             </a>
           </li>
           <li>
-            <a class="btn btn-primary btn-sm nav-cta" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe" data-latest-download>
-              Download <span data-latest-version>v2.2.0</span>
+            <a class="btn btn-primary btn-sm nav-cta" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.1/dist/CertFlow/CertFlow.exe" data-latest-download>
+              Download <span data-latest-version>v2.2.1</span>
             </a>
           </li>
         </ul>
@@ -97,7 +97,7 @@
           </p>
 
           <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe" data-latest-download>
+            <a class="btn btn-primary btn-lg" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.1/dist/CertFlow/CertFlow.exe" data-latest-download>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M19 9h-4V3H9v6H5l7 7 7-7ZM5 18v2h14v-2H5Z"/>
               </svg>
@@ -112,8 +112,8 @@
           </div>
 
           <ul class="hero-meta" aria-label="Release specifications">
-            <li><span data-latest-version>v2.2.0</span> &middot; win-x64</li>
-            <li>74.5 MB self-contained</li>
+            <li><span data-latest-version>v2.2.1</span> &middot; win-x64</li>
+            <li>74.6 MB self-contained</li>
             <li>.NET 8.0 runtime bundled</li>
             <li>Apache 2.0 License</li>
           </ul>
@@ -138,7 +138,7 @@
                   <img src="assets/certflow-logo.svg" alt="" width="28" height="28">
                   <div>
                     <div class="app-brand-name">CertFlow</div>
-                    <div class="app-brand-sub">v2.2.0</div>
+                    <div class="app-brand-sub">v2.2.1</div>
                   </div>
                 </div>
 
@@ -376,7 +376,7 @@
         <div class="verify-stats">
           <div class="verify-item">
             <span class="verify-label">Latest Release</span>
-            <strong data-latest-version>v2.2.0</strong>
+            <strong data-latest-version>v2.2.1</strong>
           </div>
           <div class="verify-item">
             <span class="verify-label">Unit Tests</span>
@@ -399,7 +399,7 @@
         <div class="verify-checksum copyable">
           <span class="verify-label" id="sha-label">SHA-256 (CertFlow.exe)</span>
           <div class="checksum-box">
-            <code id="sha256-value">AAD6A6533A119B544271B9ABD80121100B06EDF0BCAD94D734931193E7D77456</code>
+            <code id="sha256-value">66EB6DFA81697BE140ED62DD3B26A4D48542088B54FF249269F7E6E4136FF6D6</code>
             <span class="copy">
               <button type="button" class="copy-button" command="--copy" commandfor="sha256-value" aria-label="Copy SHA-256 checksum">
                 <svg class="icon-copy" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1Zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2Zm0 16H8V7h11v14Z"/></svg>
@@ -712,7 +712,7 @@
           <div role="tabpanel" id="qs-panel-exe" aria-labelledby="qs-tab-exe" class="qs-panel">
             <div class="qs-card">
               <ol class="steps-list">
-                <li>Download <code>CertFlow.exe</code> from the <a href="#releases">latest GitHub Release</a> (~74.5 MB, self-contained win-x64).</li>
+                <li>Download <code>CertFlow.exe</code> from the <a href="#releases">latest GitHub Release</a> (~74.6 MB, self-contained win-x64).</li>
                 <li>Verify integrity using PowerShell before executing:</li>
               </ol>
               <div class="code-block copyable">
@@ -727,7 +727,7 @@
                   </span>
                 </div>
                 <pre role="region" aria-labelledby="code-verify-label" tabindex="0"><code id="code-verify">Get-FileHash .\CertFlow.exe -Algorithm SHA256
-# Expected: AAD6A6533A119B544271B9ABD80121100B06EDF0BCAD94D734931193E7D77456</code></pre>
+# Expected: 66EB6DFA81697BE140ED62DD3B26A4D48542088B54FF249269F7E6E4136FF6D6</code></pre>
               </div>
               <p class="qs-note">Double-click <code>CertFlow.exe</code> to open the desktop interface. If the Windows Service isn't installed, the in-process engine starts automatically.</p>
             </div>
@@ -845,23 +845,50 @@ dotnet publish src/CertManager.Desktop/CertManager.Desktop.csproj `
         </div>
 
         <div class="releases-list" id="releases-list">
-          <!-- v2.2.0 -->
+          <!-- v2.2.1 -->
           <article class="release-card release-latest reveal">
             <div class="release-top">
               <div>
                 <div class="release-heading">
-                  <h3>v2.2.0</h3>
+                  <h3>v2.2.1</h3>
                   <span class="release-badge badge-latest">Latest</span>
+                </div>
+                <p class="release-meta">Released December 30, 2026 &middot; <code>CertFlow.exe</code> (74.6 MB, win-x64)</p>
+              </div>
+              <div class="release-actions">
+                <a class="btn btn-primary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.1/dist/CertFlow/CertFlow.exe">Download EXE</a>
+                <a class="btn btn-secondary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.1/dist/CertFlow/SHA256SUMS.txt">SHA256</a>
+              </div>
+            </div>
+            <p class="release-summary">Full security &amp; reliability audit, real <code>web.config</code> HSTS writer, SQLite persistence fix for IIS-bound certificates, hardened vault backup, and end-to-end TLS integration tests.</p>
+            <details class="release-details" open>
+              <summary>What's included in v2.2.1</summary>
+              <ul>
+                <li><strong>Security Hardening</strong>: CSPRNG vault recovery passphrase with full backup payload, tighter Named Pipe ACLs, private-key-free <code>fullchain.pem</code>, SMTP/Telegram sanitization, and CSV injection protection.</li>
+                <li><strong>SQLite &amp; IIS Fixes</strong>: Fixed EF Core persistence for IIS-bound certificates, linked HTTPS bindings only, persisted all SAN domain links, and added real <code>web.config</code> HSTS header management + IPv6 binding parsing.</li>
+                <li><strong>Cryptography &amp; Renewal</strong>: Honored <code>ES256</code>/<code>ES384</code>/<code>RS4096</code> self-signed keys, preserved profile CA &amp; algorithm on renewal, and fixed <code>IsStaging</code> override for non-Let's Encrypt CAs.</li>
+                <li><strong>Desktop Stability</strong>: Fixed dashboard <code>IsBusy</code> auto-start deadlock, added TLS probe concurrency guard, atomic settings writes, and shutdown-safe toast dispatching.</li>
+                <li><strong>Verification</strong>: <strong>183 passing unit &amp; end-to-end integration tests</strong> (including live local TLS 1.2/1.3 <code>SslStream</code> and HTTP-01/DNS-01/multi-CA failover flows).</li>
+              </ul>
+            </details>
+          </article>
+
+          <!-- v2.2.0 -->
+          <article class="release-card reveal">
+            <div class="release-top">
+              <div>
+                <div class="release-heading">
+                  <h3>v2.2.0</h3>
                 </div>
                 <p class="release-meta">Released November 18, 2026 &middot; <code>CertFlow.exe</code> (74.5 MB, win-x64)</p>
               </div>
               <div class="release-actions">
-                <a class="btn btn-primary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe">Download EXE</a>
+                <a class="btn btn-secondary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe">Download EXE</a>
                 <a class="btn btn-secondary btn-sm" href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/SHA256SUMS.txt">SHA256</a>
               </div>
             </div>
             <p class="release-summary">Enterprise TLS hardening, live handshake probing, multi-CA failover, expanded cloud DNS, encrypted vault backup, 90-day ARI Gantt schedule, and full codebase audit.</p>
-            <details class="release-details" open>
+            <details class="release-details">
               <summary>What's included in v2.2.0</summary>
               <ul>
                 <li><strong>Multi-CA &amp; Auto-Failover</strong>: Let's Encrypt, ZeroSSL, Google Trust Services, BuyPass, custom ACME endpoints, and automatic failover.</li>
@@ -1007,7 +1034,7 @@ dotnet publish src/CertManager.Desktop/CertManager.Desktop.csproj `
         <h3>Legal &amp; Security</h3>
         <ul>
           <li><a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0 License</a></li>
-          <li><a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/SHA256SUMS.txt">Latest SHA-256 Checksum</a></li>
+          <li><a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.1/dist/CertFlow/SHA256SUMS.txt">Latest SHA-256 Checksum</a></li>
         </ul>
       </nav>
     </div>

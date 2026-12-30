@@ -11,7 +11,7 @@
   **Autonomous SSL/TLS lifecycle, IIS automation, and TLS hardening for Windows — packaged in a single self-contained executable.**
 
   <p>
-    <a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/tag/v2.2.0"><img src="https://img.shields.io/github/v/release/Thiyagu-2003/SSL-Cert-Manager?style=flat-square&color=0284C7&label=release" alt="Latest Release" /></a>
+    <a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/tag/v2.2.1"><img src="https://img.shields.io/github/v/release/Thiyagu-2003/SSL-Cert-Manager?style=flat-square&color=0284C7&label=release" alt="Latest Release" /></a>
     <a href="https://thiyagu-2003.github.io/SSL-Cert-Manager/"><img src="https://img.shields.io/badge/website-live-0EA5E9?style=flat-square" alt="Live Website" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-2563EB?style=flat-square" alt="License: Apache 2.0" /></a>
     <img src="https://img.shields.io/badge/.NET-8.0%20LTS-0F172A?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 8.0 LTS" />
@@ -20,7 +20,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe"><strong>Download CertFlow.exe (v2.2.0)</strong></a>
+    <a href="https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.1/dist/CertFlow/CertFlow.exe"><strong>Download CertFlow.exe (v2.2.1)</strong></a>
     &nbsp;&middot;&nbsp;
     <a href="https://thiyagu-2003.github.io/SSL-Cert-Manager/">Website</a>
     &nbsp;&middot;&nbsp;
@@ -37,9 +37,9 @@
 
 ---
 
-**CertFlow** replaces fragile PowerShell scripts and bloated multi-component certificate agents with a clean WPF desktop console and an autonomous 24/7 Windows Service inside a **single ~74.5 MB executable** — no .NET runtime prerequisite, no external database, and no installer wizard.
+**CertFlow** replaces fragile PowerShell scripts and bloated multi-component certificate agents with a clean WPF desktop console and an autonomous 24/7 Windows Service inside a **single ~74.6 MB executable** — no .NET runtime prerequisite, no external database, and no installer wizard.
 
-> **v2.2.0 highlights:** Multi-CA auto-failover, ECDSA P-256/P-384 + store pruning, 1-click Windows Schannel TLS 1.3 hardening, live port 443 TLS probe, RDP auto-binding, AWS Route 53 & Azure DNS, post-renewal hooks, AES-256-GCM vault backup, 90-day Renewal Horizon Gantt schedule, and a dedicated 8-channel Notifications & Alerts console.
+> **v2.2.1 highlights:** Full security & reliability audit (40+ fixes), real `web.config` HSTS writer, fixed SQLite certificate persistence for IIS-bound sites, ECDSA/RS4096 self-signed key support, hardened IPC/exports/vault backup (CSPRNG passphrase), and **183 passing unit & end-to-end integration tests**.
 
 ---
 
@@ -91,11 +91,11 @@ See [FEATURES.md](FEATURES.md) for the complete 16-section inventory and side-by
 
 ### 1. Download & Verify
 
-Download **`CertFlow.exe`** (`win-x64`, self-contained, ~74.5 MB) and verify its SHA-256 checksum before running:
+Download **`CertFlow.exe`** (`win-x64`, self-contained, ~74.6 MB) and verify its SHA-256 checksum before running:
 
 ```powershell
 Get-FileHash .\CertFlow.exe -Algorithm SHA256
-# Expected (v2.2.0): AAD6A6533A119B544271B9ABD80121100B06EDF0BCAD94D734931193E7D77456
+# Expected (v2.2.1): 66EB6DFA81697BE140ED62DD3B26A4D48542088B54FF249269F7E6E4136FF6D6
 ```
 
 ### 2. Choose Runtime Mode
@@ -123,7 +123,8 @@ Get-Service -Name "CertFlow"
 
 | Version | Date | Binary (`win-x64`) | Checksum (`SHA-256`) | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **`v2.2.0`** *(Latest)* | 2026-11-18 | [CertFlow.exe](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe) (74.5 MB) | [`SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/SHA256SUMS.txt) &middot; `AAD6A653...77456` | [Release notes](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/tag/v2.2.0) |
+| **`v2.2.1`** *(Latest)* | 2026-12-30 | [CertFlow.exe](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.1/dist/CertFlow/CertFlow.exe) (74.6 MB) | [`SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.1/dist/CertFlow/SHA256SUMS.txt) &middot; `66EB6DFA...FF6D6` | [Release notes](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/tag/v2.2.1) |
+| **`v2.2.0`** | 2026-11-18 | [CertFlow.exe](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/CertFlow.exe) (74.5 MB) | [`SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.2.0/dist/CertFlow/SHA256SUMS.txt) &middot; `AAD6A653...77456` | [Release notes](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/tag/v2.2.0) |
 | **`v2.1.0`** | 2026-11-18 | [CertFlow.exe](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.1.0/dist/CertFlow/CertFlow.exe) (74.5 MB) | [`SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v2.1.0/dist/CertFlow/SHA256SUMS.txt) &middot; `805584A7...51BA8` | [Release notes](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/tag/v2.1.0) |
 | **`v1.0.0`** | 2026-11-16 | [CertFlow.exe](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v1.0.0/dist/CertFlow/CertFlow.exe) (74.4 MB) | [`SHA256SUMS.txt`](https://github.com/Thiyagu-2003/SSL-Cert-Manager/raw/refs/tags/v1.0.0/dist/CertFlow/SHA256SUMS.txt) &middot; `E90EB3C7...61073` | [Release notes](https://github.com/Thiyagu-2003/SSL-Cert-Manager/releases/tag/v1.0.0) |
 
@@ -224,7 +225,7 @@ SSL-Cert-Manager/
 ├── docs/                               # GitHub Pages product website & plans
 ├── dist/CertFlow/                      # Compiled single-file binary & SHA256SUMS.txt
 ├── scripts/                            # Checksum, icon, and service helper scripts
-├── CHANGELOG.md                        # Release history (v1.0.0 – v2.2.0)
+├── CHANGELOG.md                        # Release history (v1.0.0 – v2.2.1)
 ├── FEATURES.md                         # Complete feature inventory & comparison matrix
 ├── SECURITY.md                         # Vulnerability reporting & security model
 └── README.md

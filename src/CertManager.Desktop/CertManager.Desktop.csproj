@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\CertManager.Core\CertManager.Core.csproj" />
@@ -14,6 +14,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>CertFlow</AssemblyName>
     <Product>CertFlow</Product>
+    <Version>2.2.1</Version>
     <Title>CertFlow — Automated SSL/TLS Lifecycle Manager</Title>
     <StartupObject>CertManager.Desktop.Program</StartupObject>
     <ApplicationIcon>Assets\certflow.ico</ApplicationIcon>

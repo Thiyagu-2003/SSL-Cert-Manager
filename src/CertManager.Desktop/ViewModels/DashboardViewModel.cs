@@ -22,7 +22,7 @@ public class DashboardViewModel : ViewModelBase, IDisposable
 
     private bool _isServiceConnected;
     private string _statusMessage = "Connecting to background service...";
-    private string _version = "v2.2.0";
+    private string _version = "v2.2.1";
     private string _uptime = "0s";
     private int _totalCertificates;
     private int _expiringSoonCount;
