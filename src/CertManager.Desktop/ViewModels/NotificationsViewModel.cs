@@ -648,7 +648,7 @@ public class NotificationsViewModel : ViewModelBase
             SmtpPort = SmtpPort,
             SmtpEnableSsl = SmtpEnableSsl,
             SmtpUsername = SmtpUsername?.Trim() ?? string.Empty,
-            SmtpPassword = SmtpPassword?.Trim() ?? string.Empty,
+            SmtpPassword = SmtpPassword ?? string.Empty,
             SmtpFromAddress = SmtpFromAddress?.Trim() ?? "certflow@local",
             SmtpToAddress = SmtpToAddress?.Trim() ?? string.Empty,
 
@@ -670,7 +670,13 @@ public class NotificationsViewModel : ViewModelBase
 
         Task.Delay(4000).ContinueWith(_ =>
         {
-            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+            {
+                return;
+            }
+
+            _ = dispatcher.InvokeAsync(() =>
             {
                 if (_toastId == currentId)
                 {
