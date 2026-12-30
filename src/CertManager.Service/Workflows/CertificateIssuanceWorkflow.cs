@@ -140,21 +140,35 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
 
             if (isSelfSigned)
             {
-                _logger.LogInformation("Generating self-signed certificate for {Domain}...", primaryDomain);
-                using var rsa = RSA.Create(2048);
-                var certReq = new System.Security.Cryptography.X509Certificates.CertificateRequest($"CN={primaryDomain}", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+                string keyAlgo = string.IsNullOrWhiteSpace(request.KeyAlgorithm) ? "RS256" : request.KeyAlgorithm.Trim().ToUpperInvariant();
+                _logger.LogInformation("Generating self-signed certificate for {Domain} (KeyAlgorithm: {KeyAlgorithm})...", primaryDomain, keyAlgo);
+
                 var sanBuilder = new SubjectAlternativeNameBuilder();
                 foreach (var d in asciiDomainNames)
                 {
                     sanBuilder.AddDnsName(d);
                 }
-                certReq.CertificateExtensions.Add(sanBuilder.Build());
-                certReq.CertificateExtensions.Add(new X509KeyUsageExtension(
-                    X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, false));
-                certReq.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(
-                    new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") }, false)); // Server Authentication
 
-                using var selfCert = certReq.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+                X509Certificate2 GenerateSelfSigned(System.Security.Cryptography.X509Certificates.CertificateRequest certReq, bool isEcdsa)
+                {
+                    certReq.CertificateExtensions.Add(sanBuilder.Build());
+                    var keyUsage = isEcdsa
+                        ? X509KeyUsageFlags.DigitalSignature
+                        : X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment;
+                    certReq.CertificateExtensions.Add(new X509KeyUsageExtension(keyUsage, false));
+                    certReq.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(
+                        new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") }, false)); // Server Authentication
+                    return certReq.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+                }
+
+                using var selfCert = keyAlgo switch
+                {
+                    "ES256" => GenerateWithEcdsa(primaryDomain, ECCurve.NamedCurves.nistP256, HashAlgorithmName.SHA256, GenerateSelfSigned),
+                    "ES384" => GenerateWithEcdsa(primaryDomain, ECCurve.NamedCurves.nistP384, HashAlgorithmName.SHA384, GenerateSelfSigned),
+                    "RS4096" => GenerateWithRsa(primaryDomain, 4096, HashAlgorithmName.SHA256, GenerateSelfSigned),
+                    _ => GenerateWithRsa(primaryDomain, 2048, HashAlgorithmName.SHA256, GenerateSelfSigned)
+                };
+
                 pfxBytes = selfCert.Export(X509ContentType.Pfx, pfxPassword);
                 thumbprint = selfCert.Thumbprint;
                 notAfter = selfCert.NotAfter.ToUniversalTime();
@@ -397,6 +411,7 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
             var valMethodSaved = isSelfSigned ? ValidationMethod.SelfSigned : (isDnsValidation ? ValidationMethod.Dns01 : ValidationMethod.Http01);
             await PersistCertificateRecordAsync(
                 primaryDomain,
+                asciiDomainNames,
                 thumbprint,
                 notAfter,
                 request.SiteId,
@@ -505,8 +520,33 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
         }
     }
 
+    private static X509Certificate2 GenerateWithRsa(
+        string primaryDomain,
+        int keySize,
+        HashAlgorithmName hashAlgorithm,
+        Func<System.Security.Cryptography.X509Certificates.CertificateRequest, bool, X509Certificate2> finalize)
+    {
+        using var rsa = RSA.Create(keySize);
+        var certReq = new System.Security.Cryptography.X509Certificates.CertificateRequest(
+            $"CN={primaryDomain}", rsa, hashAlgorithm, RSASignaturePadding.Pkcs1);
+        return finalize(certReq, false);
+    }
+
+    private static X509Certificate2 GenerateWithEcdsa(
+        string primaryDomain,
+        ECCurve curve,
+        HashAlgorithmName hashAlgorithm,
+        Func<System.Security.Cryptography.X509Certificates.CertificateRequest, bool, X509Certificate2> finalize)
+    {
+        using var ecdsa = ECDsa.Create(curve);
+        var certReq = new System.Security.Cryptography.X509Certificates.CertificateRequest(
+            $"CN={primaryDomain}", ecdsa, hashAlgorithm);
+        return finalize(certReq, true);
+    }
+
     private async Task PersistCertificateRecordAsync(
         string domainName,
+        IReadOnlyList<string> allDomainNames,
         string thumbprint,
         DateTime notAfter,
         long siteId,
@@ -543,19 +583,6 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
                 profile.DefaultValidationMethod = validationMethod;
             }
 
-            var domain = await db.Domains.FirstOrDefaultAsync(d => d.DomainName == domainName, cancellationToken);
-            if (domain == null)
-            {
-                domain = new Domain
-                {
-                    DomainName = domainName,
-                    DisplayName = domainName,
-                    RootDomain = DomainNormalizer.Normalize(domainName).RootDomain,
-                    DomainType = domainName.StartsWith("*.", StringComparison.Ordinal) ? DomainType.Wildcard : DomainType.Hostname
-                };
-                db.Domains.Add(domain);
-            }
-
             var certRecord = new CertificateRecord
             {
                 Profile = profile,
@@ -568,12 +595,43 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
             };
             db.Certificates.Add(certRecord);
 
-            // If a valid site ID is provided, associate the bound IIS binding in the database
+            var domainsToPersist = (allDomainNames != null && allDomainNames.Count > 0)
+                ? allDomainNames.Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                : new List<string> { domainName };
+
+            foreach (var sanDomain in domainsToPersist)
+            {
+                var normalized = DomainNormalizer.Normalize(sanDomain);
+                var domain = await db.Domains.FirstOrDefaultAsync(d => d.DomainName == normalized.AsciiName, cancellationToken);
+                var domainType = normalized.AsciiName.StartsWith("*.", StringComparison.Ordinal) ? DomainType.Wildcard : DomainType.Hostname;
+                if (domain == null)
+                {
+                    domain = new Domain
+                    {
+                        DomainName = normalized.AsciiName,
+                        DisplayName = normalized.DisplayName,
+                        RootDomain = normalized.RootDomain,
+                        DomainType = domainType
+                    };
+                    db.Domains.Add(domain);
+                }
+
+                db.CertificateDomains.Add(new CertificateDomain
+                {
+                    Certificate = certRecord,
+                    Domain = domain,
+                    IdentifierType = domainType
+                });
+            }
+
+            // If a valid site ID is provided, associate the bound HTTPS IIS binding in the database
             if (siteId > 0)
             {
                 var binding = await db.IisBindings
                     .Include(b => b.Website)
-                    .FirstOrDefaultAsync(b => b.Website != null && b.Website.IisSiteId == siteId &&
+                    .FirstOrDefaultAsync(b => b.Website != null &&
+                                              b.Website.IisSiteId == siteId &&
+                                              b.Protocol.ToLower() == "https" &&
                                               (string.IsNullOrEmpty(b.Hostname) || string.Equals(b.Hostname, domainName, StringComparison.OrdinalIgnoreCase)), cancellationToken);
 
                 if (binding != null)
