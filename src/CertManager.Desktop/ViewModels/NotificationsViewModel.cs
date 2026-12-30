@@ -676,7 +676,7 @@ public class NotificationsViewModel : ViewModelBase
                 return;
             }
 
-            _ = dispatcher.InvokeAsync(() =>
+            dispatcher.InvokeAsync(() =>
             {
                 if (_toastId == currentId)
                 {
