@@ -16,7 +16,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-2563EB?style=flat-square" alt="License: Apache 2.0" /></a>
     <img src="https://img.shields.io/badge/.NET-8.0%20LTS-0F172A?style=flat-square&logo=dotnet&logoColor=white" alt=".NET 8.0 LTS" />
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Server-0078D6?style=flat-square&logo=windows&logoColor=white" alt="Platform: Windows" />
-    <a href="tests/"><img src="https://img.shields.io/badge/tests-150%20passing-16A34A?style=flat-square" alt="150 Unit Tests Passing" /></a>
+    <a href="tests/"><img src="https://img.shields.io/badge/tests-183%20passing-16A34A?style=flat-square" alt="183 Unit Tests Passing" /></a>
   </p>
 
   <p>
@@ -186,7 +186,7 @@ git clone https://github.com/Thiyagu-2003/SSL-Cert-Manager.git
 cd SSL-Cert-Manager
 
 dotnet build
-dotnet test   # 150 passing xUnit tests
+dotnet test   # 183 passing xUnit tests
 ```
 
 ### Publish Self-Contained Single EXE
@@ -220,7 +220,7 @@ SSL-Cert-Manager/
 │   ├── CertManager.Integrations.Dns/   # Cloudflare, AWS Route 53, Azure DNS, DoH, manual
 │   ├── CertManager.Service/            # Background worker service, scheduler, IPC server
 │   └── CertManager.Desktop/            # WPF desktop client (MVVM), 90-day Gantt, assets
-├── tests/CertManager.UnitTests/        # xUnit test suite (150 passing tests)
+├── tests/CertManager.UnitTests/        # xUnit test suite (183 passing tests)
 ├── docs/                               # GitHub Pages product website & plans
 ├── dist/CertFlow/                      # Compiled single-file binary & SHA256SUMS.txt
 ├── scripts/                            # Checksum, icon, and service helper scripts
