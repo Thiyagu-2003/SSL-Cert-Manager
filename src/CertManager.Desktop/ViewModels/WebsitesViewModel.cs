@@ -112,6 +112,7 @@ public class WebsitesViewModel : ViewModelBase
 
     public async Task VerifySiteTlsAsync(DiscoveredIisSite site)
     {
+        if (IsBusy) return;
         string? targetHost = site.Hostnames.FirstOrDefault(h => !string.IsNullOrWhiteSpace(h));
         if (string.IsNullOrWhiteSpace(targetHost))
         {
