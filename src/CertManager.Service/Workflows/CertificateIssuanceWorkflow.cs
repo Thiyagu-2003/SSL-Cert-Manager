@@ -627,12 +627,13 @@ public class CertificateIssuanceWorkflow : ICertificateIssuanceWorkflow
             // If a valid site ID is provided, associate the bound HTTPS IIS binding in the database
             if (siteId > 0)
             {
+                string domainLower = domainName.ToLowerInvariant();
                 var binding = await db.IisBindings
                     .Include(b => b.Website)
                     .FirstOrDefaultAsync(b => b.Website != null &&
                                               b.Website.IisSiteId == siteId &&
                                               b.Protocol.ToLower() == "https" &&
-                                              (string.IsNullOrEmpty(b.Hostname) || string.Equals(b.Hostname, domainName, StringComparison.OrdinalIgnoreCase)), cancellationToken);
+                                              (string.IsNullOrEmpty(b.Hostname) || b.Hostname.ToLower() == domainLower), cancellationToken);
 
                 if (binding != null)
                 {
