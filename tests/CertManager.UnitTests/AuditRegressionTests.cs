@@ -89,14 +89,17 @@ public class AuditRegressionTests
             var options = new DbContextOptionsBuilder<CertManagerDbContext>()
                 .UseSqlite($"Data Source={tempDb}")
                 .Options;
-            using var ctx = new CertManagerDbContext(options);
-            await ctx.Database.EnsureCreatedAsync();
+            using (var ctx = new CertManagerDbContext(options))
+            {
+                await ctx.Database.EnsureCreatedAsync();
 
-            var manager = new DatabaseBackupManager(ctx, NullLogger<DatabaseBackupManager>.Instance);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => manager.RestoreBackupAsync(tempDb));
+                var manager = new DatabaseBackupManager(ctx, NullLogger<DatabaseBackupManager>.Instance);
+                await Assert.ThrowsAsync<InvalidOperationException>(() => manager.RestoreBackupAsync(tempDb));
+            }
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (File.Exists(tempDb)) File.Delete(tempDb);
         }
     }

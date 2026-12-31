@@ -113,7 +113,7 @@ public class MwaBindingTests
         };
 
         var result = await workflow.ExecuteAsync(request);
-        result.Success.Should().BeTrue();
+        result.Success.Should().BeTrue(result.ErrorMessage);
         result.Thumbprint.Should().NotBeNullOrWhiteSpace();
         result.ExpiresAt.Should().BeAfter(DateTime.UtcNow);
     }
@@ -155,7 +155,7 @@ public class MwaBindingTests
         try
         {
             var result = await workflow.ExecuteAsync(request);
-            result.Success.Should().BeTrue();
+            result.Success.Should().BeTrue(result.ErrorMessage);
             result.Thumbprint.Should().NotBeNullOrWhiteSpace();
 
             // Verify binding was created on Default Web Site (Site 1)

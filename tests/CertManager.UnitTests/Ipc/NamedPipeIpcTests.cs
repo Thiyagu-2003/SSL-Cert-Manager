@@ -108,13 +108,21 @@ public class NamedPipeIpcTests
     }
 
     [Fact]
-    public void Authorizer_ResolvesAdministrator_WhenIdentityIsNull()
+    public void Authorizer_ResolvesRole_WhenIdentityIsNull()
     {
         var role = WindowsIdentityAuthorizer.ResolveRole(null);
-        role.Should().Be(CertManager.Core.Enums.UserRole.Administrator);
+        var isAuth = WindowsIdentityAuthorizer.IsAuthorized(null, CertManager.Core.Enums.UserRole.Administrator);
 
-        bool isAuth = WindowsIdentityAuthorizer.IsAuthorized(null, CertManager.Core.Enums.UserRole.Administrator);
-        isAuth.Should().BeTrue();
+        if (OperatingSystem.IsWindows())
+        {
+            role.Should().Be(CertManager.Core.Enums.UserRole.Anonymous);
+            isAuth.Should().BeFalse();
+        }
+        else
+        {
+            role.Should().Be(CertManager.Core.Enums.UserRole.Administrator);
+            isAuth.Should().BeTrue();
+        }
     }
 
     [Fact]
